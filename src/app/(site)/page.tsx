@@ -1,6 +1,8 @@
+import type { Metadata } from "next";
 import { ButtonLink } from "@/components/ui";
 import { Mascot } from "@/components/Mascot";
 import { WorldBadge, WorldScene } from "@/components/WorldArt";
+import { WORLDS } from "@/lib/quests";
 import { Icon } from "@/components/Icon";
 
 const PRINCIPLES = [
@@ -10,7 +12,7 @@ const PRINCIPLES = [
   },
   {
     title: "Berbasis metode di dalam",
-    body: "Setiap misi menyebut dasar metodenya: rujukan penelitian bila ada, atau ditandai sebagai praktik umum bila belum ada. Konten kesehatan ditandai jujur sebagai draf sampai ditinjau ahli.",
+    body: "Setiap misi merujuk pada metode perilaku yang dikenal, dengan sumber yang bisa kamu baca. Konten kesehatan ditandai jujur sebagai draf sampai ditinjau ahli.",
   },
   {
     title: "Hasilnya di dunia nyata",
@@ -27,6 +29,12 @@ const PROMISES = [
   "Animasi dan gamifikasi bisa dimatikan dari Profil.",
 ];
 
+export const metadata: Metadata = {
+  title: "Jelajah Indonesia — Mulai dari langkah kecil",
+  description: "Jelajahi dunia kebiasaan, fokus, pengetahuan, dan alam bersama PROJECT BLOOM.",
+  openGraph: { title: "PROJECT BLOOM — Jelajah Indonesia", description: "Petualangan hangat untuk belajar dan bertumbuh.", type: "website" },
+};
+
 export default function LandingPage() {
   return (
     <>
@@ -41,7 +49,7 @@ export default function LandingPage() {
           </h1>
           <p className="mt-6 max-w-xl text-lg text-ink-soft">
             PROJECT BLOOM mengubah kebiasaan sehat jadi petualangan yang hangat. Kamu menjalankan misi nyata untuk
-            kebiasaan digital dan fokus, lalu melihat duniamu tumbuh. Tanpa tekanan, tanpa menghakimi.
+            kebiasaan digital, fokus, tidur, cara belajar, dan arah hidup, lalu melihat duniamu tumbuh. Tanpa tekanan, tanpa menghakimi.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <ButtonLink href="/onboarding" trailing="arrow">
@@ -80,40 +88,33 @@ export default function LandingPage() {
       </section>
 
       <section className="mx-auto max-w-5xl px-5 py-16 md:py-24">
-        <h2 className="max-w-xl text-3xl sm:text-4xl">Dua dunia pertama sudah bisa dijelajahi.</h2>
-        <div className="mt-10 grid gap-8 md:grid-cols-2">
-          <article>
-            <WorldScene world="brain" growth={4} className="aspect-[5/2] rounded-3xl border-2 border-moss-300" />
-            <div className="mt-4 flex items-center gap-3">
-              <WorldBadge world="brain" size={44} />
-              <h3 className="text-2xl">Brain Forest</h3>
-            </div>
-            <p className="mt-2 text-ink-soft">
-              Kenali pemicu scroll, latih jeda sebelum membuka aplikasi, dan ganti dengan misi offline yang nyata.
-              Hutanmu tumbuh setiap kali kamu mencoba.
-            </p>
-          </article>
-          <article>
-            <WorldScene world="focus" growth={5} className="aspect-[5/2] rounded-3xl border-2 border-sun-300" />
-            <div className="mt-4 flex items-center gap-3">
-              <WorldBadge world="focus" size={44} />
-              <h3 className="text-2xl">Focus Kingdom</h3>
-            </div>
-            <p className="mt-2 text-ink-soft">
-              Pecah tugas jadi langkah pertama, atur lingkungan, dan fokus dengan timer yang fleksibel. Berhenti kapan
-              pun tanpa hukuman.
-            </p>
-          </article>
-        </div>
-        <p className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 text-ink-soft">
-          <span className="font-bold text-ink">Dalam perjalanan:</span>
-          {(["dream", "academy", "compass"] as const).map((w, i) => (
-            <span key={w} className="inline-flex items-center gap-2">
-              <WorldBadge world={w} size={28} />
-              {["Dreamland (tidur)", "Knowledge Academy (belajar)", "Life Compass Island (arah hidup)"][i]}
-            </span>
+        <h2 className="max-w-xl text-3xl sm:text-4xl">Lima dunia, satu langkah kecil pada satu waktu.</h2>
+        <div className="mt-10 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+          {WORLDS.map((w) => (
+            <article key={w.id}>
+              <WorldScene world={w.id} growth={4} className={`aspect-[5/2] rounded-3xl border-2 ${w.ui.border}`} />
+              <div className="mt-4 flex items-center gap-3">
+                <WorldBadge world={w.id} size={44} />
+                <h3 className="text-2xl">{w.name}</h3>
+              </div>
+              <p className="mt-2 text-ink-soft">{w.tagline}</p>
+              <p className="mt-1 text-sm text-ink-soft">Modul {w.module}</p>
+            </article>
           ))}
-        </p>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-5xl px-5 py-14">
+        <div className="overflow-hidden rounded-[2rem] border border-sky-300 bg-gradient-to-br from-sky-50 via-paper to-moss-50 p-7 sm:p-10">
+          <div className="grid items-center gap-6 md:grid-cols-[1fr_auto]">
+            <div className="max-w-2xl">
+              <p className="text-sm font-extrabold uppercase tracking-[.16em] text-sky-700">Ruang eksplorasi baru</p>
+              <h2 className="mt-2 text-3xl sm:text-4xl">Jelajah Keajaiban</h2>
+              <p className="mt-3 text-ink-soft">Kenali hewan, tumbuhan, bumi, antariksa, dan sains lewat kartu fakta, kuis pengetahuan, teka-teki alam, serta permainan menyusun rantai makanan.</p>
+            </div>
+            <div className="flex items-center gap-3 text-5xl" aria-hidden="true"><span>🦋</span><span>🌿</span><span>🌍</span></div>
+          </div>
+        </div>
       </section>
 
       <section className="bg-moss-50">

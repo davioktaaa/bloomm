@@ -20,7 +20,7 @@ export function QuestsView() {
               {w.name}
             </h2>
             <ul className="divide-y divide-line">
-              {questsOfWorld(w.id as "brain" | "focus").map((q) => (
+              {questsOfWorld(w.id).map((q) => (
                 <QuestRow key={q.id} quest={q} doneCount={count(q.id)} />
               ))}
             </ul>

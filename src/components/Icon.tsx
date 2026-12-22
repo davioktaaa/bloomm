@@ -11,6 +11,7 @@ const PATHS = {
   help: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5.6 5.6l3.2 3.2M15.2 15.2l3.2 3.2M18.4 5.6l-3.2 3.2M8.8 15.2l-3.2 3.2",
   lock: "M7 11V8a5 5 0 0 1 10 0v3M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1z",
   leaf: "M5 19c0-8 5-14 15-14 0 10-6 15-14 15M5 19c3-5 6-8 10-10",
+  game: "M6 9h12a4 4 0 0 1 3.8 5l-1 3.5a2 2 0 0 1-3.3 1l-2.1-2H8.6l-2.1 2a2 2 0 0 1-3.3-1L2.2 14A4 4 0 0 1 6 9zM7 12v4M5 14h4M16 13h.01M19 15h.01",
   skip: "M5 5l9 7-9 7zM17 5v14",
   pause: "M8 5v14M16 5v14",
   play: "M7 4l13 8-13 8z",
@@ -22,7 +23,7 @@ const PATHS = {
 
 export type IconName = keyof typeof PATHS;
 
-export function Icon({ name, size = 22, className = "" }: { name: IconName; size?: number; className?: string }) {
+export function Icon({ name, size = 22, className = "", label }: { name: IconName; size?: number; className?: string; label?: string }) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -34,7 +35,9 @@ export function Icon({ name, size = 22, className = "" }: { name: IconName; size
       strokeLinecap="round"
       strokeLinejoin="round"
       className={className}
-      aria-hidden="true"
+      aria-hidden={label ? undefined : true}
+      role={label ? "img" : undefined}
+      aria-label={label}
     >
       <path d={PATHS[name]} />
     </svg>

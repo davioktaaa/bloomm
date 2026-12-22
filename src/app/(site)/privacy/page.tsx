@@ -6,9 +6,6 @@ import { Mascot } from "@/components/Mascot";
 
 export const metadata: Metadata = { title: "Privasi & Keselamatan" };
 
-/** Opsional: isi NEXT_PUBLIC_CONTACT_EMAIL agar kontak pengelola tampil di halaman ini. */
-const CONTACT = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "";
-
 const SOURCES: [string, string][] = [
   ["WHO — Mental Health", "https://www.who.int/health-topics/mental-health"],
   ["WHO — Doing What Matters in Times of Stress", "https://www.who.int/publications/i/item/9789240003927"],
@@ -43,43 +40,26 @@ export default function PrivacyPage() {
           <HelpNumbers />
         </div>
         <p>
-          Kalau kamu atau seseorang di dekatmu dalam bahaya, hubungi layanan darurat dulu. Kamu tidak perlu menunggu keadaan “cukup parah”
-          untuk mencari dukungan. Informasi kontak ini terakhir diperiksa pada {HELP.verifiedOn}; bila ada perubahan, utamakan situs resmi layanan.
+          Kalau kamu atau seseorang di dekatmu dalam bahaya, hubungi layanan darurat dulu. Nomor 112 beroperasi sesuai cakupan pemerintah daerah;
+          bila belum tersedia di wilayahmu, gunakan layanan darurat atau medis setempat. Kamu tidak perlu menunggu keadaan “cukup parah” untuk mencari dukungan.
+          Informasi kontak ini terakhir diperiksa pada {HELP.verifiedOn}; bila ada perubahan, utamakan situs resmi layanan.
         </p>
         <p>Untuk kondisi di luar darurat: keluhan yang menetap, memburuk, atau mengganggu sekolah, kuliah, dan hubungan layak dibicarakan dengan psikolog, dokter, atau layanan kesehatan di dekatmu.</p>
       </Block>
 
       <Block title="Data yang kami simpan">
         <ul className="list-disc space-y-2 pl-5">
-          <li><strong>Di perangkatmu:</strong> misi selesai, pilihan di pengenalan, pengaturan, dan catatan dari alat (mis. jurnal pemicu atau tugas yang dipecah). Semuanya tersimpan di penyimpanan browser ini.</li>
+          <li><strong>Di perangkatmu:</strong> pilihan pengenalan, pengaturan, misi dan progres, catatan dari alat, kartu belajar, riwayat permainan Arcade, serta koleksi fakta dan poin Jelajah. Data ini tersimpan di penyimpanan browser pada perangkat ini.</li>
           <li><strong>Tanpa akun:</strong> tidak ada data yang dikirim ke server kami.</li>
-          <li><strong>Dengan akun (opsional):</strong> hanya bila kamu masuk dan menyalakan sinkron di Profil. Progres dan jurnal punya sakelar terpisah, dan jurnal mati secara bawaan. Setiap pengguna hanya bisa mengakses barisnya sendiri (Row Level Security).</li>
-          <li><strong>Kendalimu:</strong> ekspor, pulihkan, hapus satu catatan, atau hapus semuanya kapan saja dari Profil dan Journey.</li>
+          <li><strong>Dengan akun (opsional):</strong> alamat email dipakai Supabase untuk tautan masuk. Profil, pengaturan, progres misi, dan riwayat penyelesaian dikirim ke Supabase hanya setelah kamu masuk dan menyalakan sinkron di Profil. Jurnal punya sakelar terpisah dan mati secara bawaan. Setiap pengguna hanya dapat mengakses baris miliknya sendiri melalui Row Level Security.</li>
+          <li><strong>Kendalimu:</strong> ekspor, pulihkan, hapus satu catatan, atau hapus semuanya kapan saja dari Profil dan Perjalanan.</li>
         </ul>
-      </Block>
-
-      <Block title="Berapa lama data disimpan, dan siapa yang bisa mengaksesnya">
-        <ul className="list-disc space-y-2 pl-5">
-          <li><strong>Di perangkatmu:</strong> sampai kamu menghapusnya sendiri atau membersihkan data browser.</li>
-          <li><strong>Di cloud (bila kamu menyalakannya):</strong> sampai kamu menghapus data cloud atau menghapus akunmu dari Profil. Tidak ada penghapusan otomatis lain.</li>
-          <li><strong>Akses:</strong> Row Level Security mencegah pengguna lain membaca barismu. Namun pengelola basis data secara teknis tetap punya akses administratif ke tabel. Karena itu sinkron jurnal mati secara bawaan dan jurnal hanya tersimpan di cloud kalau kamu menyalakannya. Data dienkripsi oleh penyedia saat dikirim dan saat disimpan, bukan enkripsi ujung ke ujung.</li>
-          <li><strong>Penyedia layanan:</strong> situs dihosting di Vercel dan sinkron opsional memakai Supabase. Keduanya dapat menyimpan log teknis (misalnya alamat IP) sesuai kebijakan masing-masing.</li>
-          <li><strong>Hapus akun:</strong> tombol “Hapus akun” di Profil menghapus akun email dan data cloud. Tanpa akun, tidak ada data yang perlu dihapus di server.</li>
-        </ul>
-        <p>
-          {CONTACT ? (
-            <>
-              Pertanyaan soal data pribadi: <a className="font-bold text-moss-800 underline underline-offset-2" href={`mailto:${CONTACT}`}>{CONTACT}</a>.
-            </>
-          ) : (
-            "Kontak pengelola untuk permintaan data pribadi belum dicantumkan pada instalasi ini."
-          )}
-        </p>
       </Block>
 
       <Block title="Yang tidak kami lakukan">
         <ul className="list-disc space-y-2 pl-5">
           <li>Tidak menjual data dan tidak memakai data kesehatan untuk iklan.</li>
+          <li>Kartu belajar, riwayat BLOOM Arcade, serta progres Jelajah Keajaiban hanya tersimpan di perangkat ini dan tidak ikut sinkron cloud.</li>
           <li>Tidak memakai catatanmu untuk melatih model AI. Versi ini bahkan belum memiliki fitur AI.</li>
           <li>Tidak memakai streak yang menghukum, notifikasi yang membuat bersalah, atau hitung mundur palsu.</li>
           <li>Tidak mendiagnosis, menjanjikan kesembuhan, atau menilai kondisimu dari skor permainan.</li>
@@ -99,7 +79,7 @@ export default function PrivacyPage() {
       </Block>
 
       <Block title="Status konten">
-        <p><strong>{REVIEW_STATUS}.</strong> Setiap misi mencantumkan dasar metodenya: rujukan penelitian bila ada, atau penanda “praktik umum” bila belum ada. Rujukan awal yang kami pakai untuk riset:</p>
+        <p><strong>{REVIEW_STATUS}.</strong> Setiap misi mencantumkan dasar metodenya. Rujukan awal yang kami pakai untuk riset:</p>
         <ul className="list-disc space-y-1 pl-5">
           {SOURCES.map(([label, href]) => (
             <li key={href}>

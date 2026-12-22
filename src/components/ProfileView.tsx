@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { exportJson, importJson, setFocusArea, setSetting, useBloom, wipeLocal } from "@/lib/store";
 import { FOCUS_AREAS, type FocusArea } from "@/lib/schema";
-import { deleteAccount, deleteCloud, getSupabase } from "@/lib/supabase";
+import { deleteCloud, getSupabase } from "@/lib/supabase";
 import { Button, ButtonLink, Callout, Chip, ChipGroup, PageTitle, Switch } from "./ui";
 
 const AREA_LABEL: Record<FocusArea, string> = {
@@ -19,9 +19,9 @@ export function ProfileView() {
   const { state } = useBloom();
   const fileRef = useRef<HTMLInputElement>(null);
   const [confirmWipe, setConfirmWipe] = useState(false);
-  const [confirmAccount, setConfirmAccount] = useState(false);
-  const [cloudWipeFailed, setCloudWipeFailed] = useState(false);
+  const [confirmCloudWipe, setConfirmCloudWipe] = useState(false);
   const [msg, setMsg] = useState<{ tone: "info" | "care"; text: string } | null>(null);
+  const [syncMessage, setSyncMessage] = useState<string | null>(null);
   const [cloud, setCloud] = useState<{ configured: boolean; userId: string | null; email: string | null }>({
     configured: false,
     userId: null,
@@ -29,11 +29,24 @@ export function ProfileView() {
   });
 
   useEffect(() => {
+    const onSync = (event: Event) => {
+      const detail = (event as CustomEvent<{ status: string; message: string }>).detail;
+      setSyncMessage(detail?.message ?? null);
+    };
+    const onStorage = (event: Event) => {
+      const detail = (event as CustomEvent<{ status: string; message: string }>).detail;
+      if (detail?.status === "error") setMsg({ tone: "care", text: detail.message });
+    };
+    window.addEventListener("bloom-sync-status", onSync);
+    window.addEventListener("bloom-storage-status", onStorage);
     const sb = getSupabase();
-    if (!sb) return;
-    sb.auth.getSession().then(({ data }) =>
+    if (sb) sb.auth.getSession().then(({ data }) =>
       setCloud({ configured: true, userId: data.session?.user.id ?? null, email: data.session?.user.email ?? null }),
     );
+    return () => {
+      window.removeEventListener("bloom-sync-status", onSync);
+      window.removeEventListener("bloom-storage-status", onStorage);
+    };
   }, []);
 
   const download = () => {
@@ -52,45 +65,28 @@ export function ProfileView() {
       setMsg({ tone: "care", text: "Berkas terlalu besar." });
       return;
     }
+    // Backup otomatis sebelum import agar pengguna dapat memulihkan kondisi sebelumnya.
+    download();
     const res = importJson(await file.text());
-    setMsg(res.ok ? { tone: "info", text: "Data berhasil dipulihkan." } : { tone: "care", text: res.error });
+    setMsg(res.ok ? { tone: "info", text: "Data berhasil dipulihkan. Backup kondisi sebelumnya juga telah diunduh." } : { tone: "care", text: res.error });
     if (fileRef.current) fileRef.current.value = "";
   };
 
-  const finishWipe = () => {
-    wipeLocal();
-    // navigasi penuh: AppShell akan mengalihkan ke onboarding bila memakai router
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.assign("/");
-  };
-
-  /** Hapus data cloud dulu. Bila gagal, data lokal TIDAK dihapus dan pengguna diberi pilihan. */
   const wipe = async () => {
     if (cloud.userId) {
-      const ok = await deleteCloud(cloud.userId);
-      if (!ok) {
-        setCloudWipeFailed(true);
-        setConfirmWipe(false);
-        setMsg({ tone: "care", text: "Data di cloud belum berhasil dihapus, jadi data di perangkat ini juga belum kami hapus. Periksa koneksi lalu coba lagi, atau hapus di perangkat ini saja." });
+      const deleted = await deleteCloud(cloud.userId);
+      if (!deleted) {
+        setMsg({ tone: "care", text: "Data cloud belum berhasil dihapus. Data lokal tidak diubah; coba lagi setelah koneksi pulih." });
         return;
       }
     }
-    finishWipe();
-  };
-
-  const removeAccount = async () => {
-    const ok = await deleteAccount();
-    if (!ok) {
-      setConfirmAccount(false);
-      setMsg({ tone: "care", text: "Akun belum berhasil dihapus. Fitur ini perlu Edge Function delete-account yang sudah dipasang pemilik situs, dan koneksi yang baik. Data cloud tetap bisa dihapus lewat tombol “Hapus data di cloud”." });
+    if (!wipeLocal()) {
+      setMsg({ tone: "care", text: "Browser menolak menghapus penyimpanan lokal. Tidak ada perubahan yang dilakukan." });
       return;
     }
-    await getSupabase()?.auth.signOut();
-    setCloud({ ...cloud, userId: null, email: null });
-    setSetting("cloudSync", false);
-    setSetting("cloudJournal", false);
-    setConfirmAccount(false);
-    setMsg({ tone: "info", text: "Akun dan data cloud sudah dihapus. Data di perangkat ini tetap ada sampai kamu menghapusnya." });
+    // navigasi penuh: AppShell akan mengalihkan ke onboarding bila memakai router
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.assign("/");
   };
 
   return (
@@ -101,6 +97,7 @@ export function ProfileView() {
 
       <div className="max-w-2xl space-y-12">
         {msg && <Callout tone={msg.tone}>{msg.text}</Callout>}
+        {syncMessage && <Callout tone="info">Status sinkronisasi: {syncMessage}</Callout>}
 
         <section aria-labelledby="pref">
           <h2 id="pref" className="text-2xl">
@@ -139,18 +136,26 @@ export function ProfileView() {
               <p className="text-ink-soft">Masuk sebagai {cloud.email}.</p>
               <div className="divide-y divide-line">
                 <Switch label="Simpan progres di cloud" hint="Misi selesai, pengaturan, dan pilihanmu. Catatan jurnal tidak ikut." checked={state.settings.cloudSync} onChange={(v) => setSetting("cloudSync", v)} />
-                <Switch label="Sertakan catatan jurnal" hint="Isi catatanmu ikut tersimpan di server. Data dienkripsi oleh penyedia basis data saat dikirim dan saat disimpan, tetapi bukan enkripsi ujung ke ujung. Nyalakan hanya bila kamu nyaman." checked={state.settings.cloudJournal} disabled={!state.settings.cloudSync} onChange={(v) => setSetting("cloudJournal", v)} />
+                <Switch label="Sertakan catatan jurnal" hint="Isi catatanmu ikut tersimpan di server cloud (tidak dienkripsi ujung-ke-ujung). Nyalakan hanya bila kamu nyaman." checked={state.settings.cloudJournal} onChange={(v) => setSetting("cloudJournal", v)} />
               </div>
               <div className="mt-3 flex flex-wrap gap-3">
-                <Button
-                  variant="secondary"
-                  onClick={async () => {
-                    const ok = await deleteCloud(cloud.userId!);
-                    setMsg({ tone: ok ? "info" : "care", text: ok ? "Data di cloud dihapus." : "Gagal menghapus data di cloud. Coba lagi nanti." });
-                  }}
-                >
-                  Hapus data di cloud
-                </Button>
+                {!confirmCloudWipe ? (
+                  <Button variant="secondary" onClick={() => setConfirmCloudWipe(true)}>Hapus data di cloud</Button>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-2" role="alertdialog" aria-label="Konfirmasi hapus data cloud">
+                    <span className="text-sm font-bold">Hapus salinan cloud saja?</span>
+                    <Button variant="secondary" onClick={async () => {
+                      const ok = await deleteCloud(cloud.userId!);
+                      if (ok) {
+                        setSetting("cloudSync", false);
+                        setSetting("cloudJournal", false);
+                      }
+                      setMsg({ tone: ok ? "info" : "care", text: ok ? "Salinan cloud dihapus dan sinkronisasi dimatikan. Data lokal tetap ada." : "Gagal menghapus data di cloud. Data lokal tetap ada; coba lagi nanti." });
+                      setConfirmCloudWipe(false);
+                    }}>Ya, hapus cloud</Button>
+                    <Button variant="quiet" onClick={() => setConfirmCloudWipe(false)}>Batal</Button>
+                  </div>
+                )}
                 <Button
                   variant="quiet"
                   onClick={async () => {
@@ -160,25 +165,6 @@ export function ProfileView() {
                 >
                   Keluar
                 </Button>
-              </div>
-              <div className="mt-6 rounded-2xl border-2 border-blush-300 bg-blush-100 p-5">
-                <h3 className="text-lg">Hapus akun</h3>
-                <p className="mt-1 text-ink-soft">Menghapus akun emailmu dan semua data di cloud. Data di perangkat ini tidak ikut terhapus. Tindakan ini tidak bisa dibatalkan.</p>
-                {!confirmAccount ? (
-                  <Button variant="secondary" icon="trash" className="mt-3" onClick={() => setConfirmAccount(true)}>
-                    Hapus akun
-                  </Button>
-                ) : (
-                  <div className="mt-3 flex flex-wrap items-center gap-3" role="alertdialog" aria-label="Konfirmasi hapus akun">
-                    <span className="font-bold">Yakin?</span>
-                    <Button onClick={removeAccount} icon="trash" className="!bg-blush-700 hover:!bg-blush-700">
-                      Ya, hapus akunku
-                    </Button>
-                    <Button variant="secondary" onClick={() => setConfirmAccount(false)}>
-                      Batal
-                    </Button>
-                  </div>
-                )}
               </div>
             </div>
           )}
@@ -203,12 +189,7 @@ export function ProfileView() {
 
           <div className="mt-8 rounded-2xl border-2 border-blush-300 bg-blush-100 p-5">
             <h3 className="text-lg">Hapus semua data</h3>
-            <p className="mt-1 text-ink-soft">Menghapus misi, catatan, dan pengaturan di perangkat ini{cloud.userId ? " serta data di cloud. Akun emailmu tidak ikut terhapus; gunakan “Hapus akun” di bagian Akun dan sinkron" : ""}. Tindakan ini tidak bisa dibatalkan.</p>
-            {cloudWipeFailed && (
-              <Button variant="secondary" icon="trash" className="mt-3" onClick={finishWipe}>
-                Hapus di perangkat ini saja
-              </Button>
-            )}
+            <p className="mt-1 text-ink-soft">Menghapus misi, catatan, pengaturan, progres permainan, dan koleksi Jelajah di perangkat ini{cloud.userId ? " serta data di cloud" : ""}. Tindakan ini tidak bisa dibatalkan.</p>
             {!confirmWipe ? (
               <Button variant="secondary" icon="trash" className="mt-3" onClick={() => setConfirmWipe(true)}>
                 Hapus semua data

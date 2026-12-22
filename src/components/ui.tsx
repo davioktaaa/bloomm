@@ -223,13 +223,11 @@ export function Switch({
   onChange,
   label,
   hint,
-  disabled = false,
 }: {
   checked: boolean;
   onChange: (v: boolean) => void;
   label: string;
   hint?: string;
-  disabled?: boolean;
 }) {
   return (
     <div className="flex items-start justify-between gap-4 py-4">
@@ -246,9 +244,8 @@ export function Switch({
           role="switch"
           aria-checked={checked}
           aria-label={label}
-          disabled={disabled}
           onClick={() => onChange(!checked)}
-          className={`relative h-8 w-14 rounded-full border-2 transition motion-safe:duration-150 disabled:cursor-not-allowed disabled:opacity-50 ${
+          className={`relative h-8 w-14 rounded-full border-2 transition motion-safe:duration-150 ${
             checked ? "border-moss-700 bg-moss-700" : "border-ink-soft/50 bg-paper"
           }`}
         >

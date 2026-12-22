@@ -11,7 +11,7 @@ export default function WorldsPage() {
   return (
     <>
       <PageTitle eyebrow="Peta dunia" title="Lima dunia, satu perjalanan">
-        Dua dunia sudah bisa dikunjungi. Tiga lainnya sedang disiapkan dan akan dibuka bertahap setelah ditinjau ahli.
+        Semua dunia bisa dikunjungi kapan saja, urutannya bebas. Isinya masih draf dan belum ditinjau ahli.
       </PageTitle>
 
       <ol className="relative mx-auto max-w-2xl space-y-6">

@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useBloom } from "@/lib/store";
-import { growthOf, questsOfWorld, worldById } from "@/lib/quests";
+import { growthOf, questsOfWorld, worldById, type WorldId } from "@/lib/quests";
 import { TOOLS } from "./tools/registry";
 import { WorldScene } from "./WorldArt";
 import { QuestRow } from "./QuestRow";
 import { Icon } from "./Icon";
+import { Callout } from "./ui";
 
-export function WorldView({ world }: { world: "brain" | "focus" }) {
+export function WorldView({ world }: { world: WorldId }) {
   const { state } = useBloom();
   const w = worldById(world);
   const quests = questsOfWorld(world);
@@ -35,6 +36,18 @@ export function WorldView({ world }: { world: "brain" | "focus" }) {
           {w.tagline} {growth > 0 ? `Kamu sudah menyelesaikan ${growth} misi di sini.` : "Belum ada misi yang selesai, dan tidak ada yang mengejarmu."}
         </p>
       </header>
+
+      {world === "dream" && (
+        <div className="mt-6 max-w-2xl">
+          <Callout tone="care" title={new Date().getHours() < 6 ? "Sudah larut" : "Soal tidur"}>
+            {new Date().getHours() < 6
+              ? "Kalau kamu masih terjaga, tidak apa-apa. Pilih satu misi tenang, lalu istirahatkan layar. "
+              : ""}
+            Modul ini berisi kebiasaan tidur umum, bukan pengobatan. Kalau sulit tidur berlangsung lama atau sangat mengganggu
+            siangmu, bicarakan dengan tenaga kesehatan.
+          </Callout>
+        </div>
+      )}
 
       <section className="mt-10" aria-labelledby="misi">
         <h2 id="misi" className="text-2xl">

@@ -19,8 +19,8 @@ export const WORLDS: World[] = [
   {
     id: "brain",
     slug: "brain-forest",
-    name: "Brain Forest",
-    module: "Brain Reset",
+    name: "Hutan Pikiran",
+    module: "Pulihkan Kebiasaan Digital",
     tagline: "Hutan yang tumbuh saat kamu makin sadar dengan layar.",
     playable: true,
     area: "digital",
@@ -29,8 +29,8 @@ export const WORLDS: World[] = [
   {
     id: "focus",
     slug: "focus-kingdom",
-    name: "Focus Kingdom",
-    module: "Focus Rebuild",
+    name: "Kerajaan Fokus",
+    module: "Bangun Kembali Fokus",
     tagline: "Kerajaan yang dibangun dari langkah-langkah kecil.",
     playable: true,
     area: "fokus",
@@ -39,30 +39,30 @@ export const WORLDS: World[] = [
   {
     id: "dream",
     slug: "dreamland",
-    name: "Dreamland",
-    module: "Sleep Repair",
+    name: "Negeri Istirahat",
+    module: "Rawat Kebiasaan Tidur",
     tagline: "Dunia malam yang tenang untuk rutinitas tidur.",
-    playable: false,
+    playable: true,
     area: "tidur",
     ui: { soft: "bg-dusk-100", text: "text-dusk-700", border: "border-dusk-300", solid: "bg-dusk-700", ring: "ring-dusk-300" },
   },
   {
     id: "academy",
     slug: "knowledge-academy",
-    name: "Knowledge Academy",
-    module: "Learning DNA",
+    name: "Akademi Pengetahuan",
+    module: "Kenali Cara Belajarmu",
     tagline: "Akademi tempat belajar diuji, diulang, dan dipahami.",
-    playable: false,
+    playable: true,
     area: "belajar",
     ui: { soft: "bg-sky-100", text: "text-sky-700", border: "border-sky-300", solid: "bg-sky-700", ring: "ring-sky-300" },
   },
   {
     id: "compass",
     slug: "life-compass-island",
-    name: "Life Compass Island",
-    module: "Life Compass",
+    name: "Pulau Kompas Hidup",
+    module: "Temukan Arah Hidup",
     tagline: "Pulau untuk menjelajahi nilai, minat, dan arah.",
-    playable: false,
+    playable: true,
     area: "arah",
     ui: { soft: "bg-blush-100", text: "text-blush-700", border: "border-blush-300", solid: "bg-blush-700", ring: "ring-blush-300" },
   },
@@ -74,7 +74,7 @@ export const worldById = (id: WorldId) => WORLDS.find((w) => w.id === id)!;
 
 export interface Quest {
   id: string;
-  world: "brain" | "focus";
+  world: WorldId;
   title: string;
   summary: string;
   minutes: number;
@@ -87,9 +87,16 @@ export interface Quest {
   basis: string;
   /** Selang minimal (hari) sebelum misi ini disarankan lagi. */
   cadenceDays?: number;
+  /** Misi baru muncul bila syarat ini terpenuhi (mis. cukup catatan untuk ditinjau). */
+  gate?: (state: BloomState) => boolean;
 }
 
 export const REVIEW_STATUS = "Draf awal, belum ditinjau psikolog/klinisi (Desember 2026)";
+
+/** Checklist misi offline wajib lengkap sebelum pengguna dapat masuk ke refleksi. */
+export function isChecklistComplete(stepCount: number, checked: boolean[]): boolean {
+  return stepCount > 0 && Array.from({ length: stepCount }, (_, index) => checked[index] === true).every(Boolean);
+}
 
 export const QUESTS: Quest[] = [
   // ---- Brain Forest ----
@@ -232,20 +239,9 @@ export const QUESTS: Quest[] = [
     tool: "weekly-reflection",
     xp: 20,
     cadenceDays: 7,
+    gate: (st) => st.entries.length >= 3,
     why: "Melihat ringkasan membantu memilih satu hal untuk dicoba, bukan memperbaiki semuanya.",
     basis: "Refleksi dan pemantauan diri (Harkin dkk., 2016)",
-  },
-  {
-    id: "b-deck",
-    world: "brain",
-    title: "Pilih kegiatan pengganti scroll",
-    summary: "Kartu ide sesuai waktu, energi, dan tempatmu sekarang.",
-    minutes: 3,
-    kind: "tool",
-    tool: "activity-deck",
-    xp: 10,
-    why: "Saat dorongan datang, punya pilihan yang sudah siap lebih mudah daripada memikirkannya dari nol.",
-    basis: "Aktivasi perilaku, pendekatan umum (bukan terapi)",
   },
   // ---- Focus Kingdom ----
   {
@@ -326,18 +322,6 @@ export const QUESTS: Quest[] = [
     basis: "Pengaturan lingkungan / stimulus control, pendekatan perilaku umum",
   },
   {
-    id: "f-envbuild",
-    world: "focus",
-    title: "Rancang ruang belajarmu",
-    summary: "Pilih apa yang mau disiapkan, lalu tentukan satu hal yang paling mengganggu.",
-    minutes: 5,
-    kind: "tool",
-    tool: "env-builder",
-    xp: 15,
-    why: "Menata lingkungan sebelum mulai mengurangi godaan tanpa mengandalkan tekad.",
-    basis: "Pengaturan lingkungan / stimulus control, pendekatan perilaku umum",
-  },
-  {
     id: "f-review",
     world: "focus",
     title: "Tinjau sesi fokusmu",
@@ -349,51 +333,392 @@ export const QUESTS: Quest[] = [
     why: "Tinjauan singkat mengubah pengalaman menjadi bahan penyesuaian.",
     basis: "Refleksi dan pemantauan diri (Harkin dkk., 2016)",
   },
+  // ---- Dreamland ----
+  {
+    id: "s-diary",
+    world: "dream",
+    title: "Catat tidur semalam",
+    summary: "Dua menit untuk melihat pola tidurmu.",
+    minutes: 2,
+    kind: "tool",
+    tool: "sleep-diary",
+    xp: 10,
+    why: "Catatan tidur membantu melihat pola, tanpa perlu menilai diri.",
+    basis: "Pemantauan diri (Harkin dkk., 2016)",
+  },
+  {
+    id: "s-caffeine",
+    world: "dream",
+    title: "Cek kafein dan kebiasaan malam",
+    summary: "Lihat apa yang memengaruhi malammu.",
+    minutes: 3,
+    kind: "tool",
+    tool: "caffeine-log",
+    xp: 10,
+    why: "Kafein dan aktivitas menjelang tidur sering berpengaruh pada tidur.",
+    basis: "Kebiasaan tidur umum (Qaseem dkk., ACP 2016, untuk insomnia: terapi perilaku sebagai pilihan pertama bersama profesional)",
+  },
+  {
+    id: "s-routine",
+    world: "dream",
+    title: "Pilih rutinitas malam",
+    summary: "Satu sampai tiga langkah kecil untuk malam ini.",
+    minutes: 3,
+    kind: "tool",
+    tool: "sleep-routine",
+    xp: 15,
+    why: "Rutinitas kecil yang pasti dijalankan lebih berguna daripada rencana besar.",
+    basis: "Niat implementasi (Gollwitzer, 1999)",
+  },
+  {
+    id: "s-unload",
+    world: "dream",
+    title: "Tuang isi kepala sebelum tidur",
+    summary: "Pindahkan pikiran ke tulisan.",
+    minutes: 5,
+    kind: "tool",
+    tool: "mind-unload",
+    xp: 15,
+    why: "Menulis daftar hal yang menunggu besok dapat membantu pikiran lebih tenang saat tidur (Scullin dkk., 2018).",
+    basis: "Menulis daftar tugas sebelum tidur (Scullin dkk., 2018, J Exp Psychol Gen)",
+  },
+  {
+    id: "s-relax",
+    world: "dream",
+    title: "Napas tenang 3 menit",
+    summary: "Napas pelan 4-6 dengan panduan.",
+    minutes: 3,
+    kind: "tool",
+    tool: "relaxation",
+    xp: 15,
+    why: "Napas yang pelan membantu tubuh beralih ke suasana istirahat.",
+    basis: "Relaksasi pernapasan, pendekatan umum (bukan terapi)",
+  },
+  {
+    id: "s-edu",
+    world: "dream",
+    title: "Baca enam kebiasaan tidur sehat",
+    summary: "Informasi umum, bukan pengobatan.",
+    minutes: 4,
+    kind: "tool",
+    tool: "sleep-edu",
+    xp: 10,
+    cadenceDays: 14,
+    why: "Mengetahui kebiasaan dasar memudahkan memilih satu yang mau dicoba.",
+    basis: "Kebiasaan tidur umum (Qaseem dkk., ACP 2016, untuk insomnia: terapi perilaku sebagai pilihan pertama bersama profesional)",
+  },
+  {
+    id: "s-env",
+    world: "dream",
+    title: "Rapikan kamar tidur",
+    summary: "Misi offline. Ubah satu hal kecil di kamarmu.",
+    minutes: 5,
+    kind: "offline",
+    steps: [
+      "Redupkan atau matikan lampu yang tidak perlu di sekitar kasur.",
+      "Pindahkan ponsel agar tidak terjangkau dari kasur, atau minimal letakkan terbalik.",
+      "Cek suhu dan ventilasi. Buka jendela atau atur kipas bila perlu.",
+    ],
+    xp: 15,
+    why: "Lingkungan yang gelap, sejuk, dan tenang mendukung tidur lebih nyaman.",
+    basis: "Kebiasaan tidur umum (Qaseem dkk., ACP 2016, untuk insomnia: terapi perilaku sebagai pilihan pertama bersama profesional)",
+  },
+  {
+    id: "s-review",
+    world: "dream",
+    title: "Tinjau tidurmu minggu ini",
+    summary: "Lihat ringkasan dari catatan tidurmu.",
+    minutes: 5,
+    kind: "tool",
+    tool: "sleep-review",
+    xp: 20,
+    cadenceDays: 7,
+    gate: (st) => st.entries.filter((e) => e.type === "sleep-diary").length >= 3,
+    why: "Meninjau pola membantu memilih satu hal untuk dicoba.",
+    basis: "Pemantauan diri (Harkin dkk., 2016)",
+  },
+  // ---- Knowledge Academy ----
+  {
+    id: "l-check",
+    world: "academy",
+    title: "Cek cara belajarmu",
+    summary: "Lihat teknik belajar yang kamu pakai sekarang.",
+    minutes: 4,
+    kind: "tool",
+    tool: "learning-check",
+    xp: 10,
+    cadenceDays: 14,
+    why: "Mengetahui teknik yang dipakai memudahkan mengganti satu yang kurang efektif.",
+    basis: "Dunlosky dkk., 2013, Psychological Science in the Public Interest",
+  },
+  {
+    id: "l-plan",
+    world: "academy",
+    title: "Susun rencana belajar yang disebar",
+    summary: "Sesi pendek di beberapa hari.",
+    minutes: 5,
+    kind: "tool",
+    tool: "study-planner",
+    xp: 15,
+    why: "Belajar yang disebar lebih awet daripada belajar sekaligus.",
+    basis: "Efek jeda belajar (Cepeda dkk., 2006, Psychological Bulletin)",
+  },
+  {
+    id: "l-cards",
+    world: "academy",
+    title: "Buat kartu belajar",
+    summary: "Pertanyaan di depan, jawaban singkat di belakang.",
+    minutes: 6,
+    kind: "tool",
+    tool: "flashcard-create",
+    xp: 15,
+    why: "Kartu mendorong latihan mengingat, bukan sekadar membaca ulang.",
+    basis: "Dunlosky dkk., 2013, Psychological Science in the Public Interest",
+  },
+  {
+    id: "l-recall",
+    world: "academy",
+    title: "Ulang kartu yang jatuh tempo",
+    summary: "Coba ingat dulu, baru buka jawaban.",
+    minutes: 5,
+    kind: "tool",
+    tool: "flashcard-review",
+    xp: 20,
+    gate: (st) => st.cards.length > 0,
+    why: "Menguji diri dengan jeda yang diatur termasuk teknik berguna tinggi.",
+    basis: "Dunlosky dkk., 2013, Psychological Science in the Public Interest",
+  },
+  {
+    id: "l-teach",
+    world: "academy",
+    title: "Ajari Kuncup satu konsep",
+    summary: "Jelaskan dengan katamu sendiri.",
+    minutes: 6,
+    kind: "tool",
+    tool: "teach-mascot",
+    xp: 20,
+    why: "Menjelaskan membantu menemukan bagian yang belum dipahami.",
+    basis: "Penjelasan diri (Chi dkk., 1994, Cognitive Science)",
+  },
+  {
+    id: "l-analytics",
+    world: "academy",
+    title: "Tinjau belajarmu",
+    summary: "Ringkasan kartu dan rencana belajar.",
+    minutes: 4,
+    kind: "tool",
+    tool: "learning-analytics",
+    xp: 15,
+    cadenceDays: 7,
+    gate: (st) => st.cards.length >= 3,
+    why: "Melihat bagian yang sering terlewat menunjukkan apa yang perlu diulang.",
+    basis: "Dunlosky dkk., 2013, Psychological Science in the Public Interest",
+  },
+  // ---- Life Compass Island ----
+  {
+    id: "c-check",
+    world: "compass",
+    title: "Cek arah hidupmu",
+    summary: "Berhenti sebentar dan lihat posisimu.",
+    minutes: 4,
+    kind: "tool",
+    tool: "life-check",
+    xp: 10,
+    cadenceDays: 14,
+    why: "Melihat posisi sekarang adalah awal yang lebih ringan daripada menyusun rencana besar.",
+    basis: "Refleksi diri, pendekatan umum (bukan terapi)",
+  },
+  {
+    id: "c-values",
+    world: "compass",
+    title: "Jelajahi nilai pentingmu",
+    summary: "Pilih maksimal tiga nilai.",
+    minutes: 6,
+    kind: "tool",
+    tool: "values-explorer",
+    xp: 20,
+    why: "Nilai memberi arah, sementara target bisa berubah.",
+    basis: "Klarifikasi nilai (Hayes dkk., 2006, Behaviour Research and Therapy)",
+  },
+  {
+    id: "c-interest",
+    world: "compass",
+    title: "Kenali minat dan kekuatan",
+    summary: "Hal yang membuatmu lupa waktu.",
+    minutes: 5,
+    kind: "tool",
+    tool: "interest-strength",
+    xp: 15,
+    why: "Minat dan kekuatan membantu memilih langkah yang terasa cocok.",
+    basis: "Refleksi kekuatan diri, pendekatan umum",
+  },
+  {
+    id: "c-overthink",
+    world: "compass",
+    title: "Urai satu pikiran yang berputar",
+    summary: "Pisahkan yang bisa dan tidak bisa dikendalikan.",
+    minutes: 5,
+    kind: "tool",
+    tool: "overthinking-decoder",
+    xp: 15,
+    why: "Menamai jenis pikiran membantu mengambil jarak darinya.",
+    basis: "Pemisahan kognitif, pendekatan umum (bukan terapi)",
+  },
+  {
+    id: "c-decide",
+    world: "compass",
+    title: "Pecah satu keputusan",
+    summary: "Pilihan, pertimbangan, dan percobaan kecil.",
+    minutes: 6,
+    kind: "tool",
+    tool: "decision-room",
+    xp: 20,
+    why: "Keputusan yang mudah dibatalkan bisa diuji lewat percobaan kecil.",
+    basis: "Pengambilan keputusan, pendekatan umum",
+  },
+  {
+    id: "c-wins",
+    world: "compass",
+    title: "Catat kemenangan kecil",
+    summary: "Satu hal yang berhasil hari ini.",
+    minutes: 2,
+    kind: "tool",
+    tool: "small-wins",
+    xp: 10,
+    why: "Memperhatikan yang berhasil membantu menjaga arah.",
+    basis: "Penetapan tujuan (Locke & Latham, 2002)",
+  },
+  {
+    id: "c-future",
+    world: "compass",
+    title: "Surat dari dirimu lima tahun lagi",
+    summary: "Pesan singkat dari dirimu di masa depan.",
+    minutes: 6,
+    kind: "tool",
+    tool: "future-self",
+    xp: 20,
+    cadenceDays: 14,
+    why: "Merasa terhubung dengan diri masa depan mendukung keputusan hari ini.",
+    basis: "Keterhubungan dengan diri masa depan (Hershfield dkk., 2011)",
+  },
+  {
+    id: "c-goal",
+    world: "compass",
+    title: "Petakan satu tujuan",
+    summary: "Tujuan jadi langkah kecil.",
+    minutes: 6,
+    kind: "tool",
+    tool: "goal-map",
+    xp: 20,
+    why: "Tujuan jelas dengan langkah kecil lebih mudah dijalani.",
+    basis: "Penetapan tujuan (Locke & Latham, 2002, American Psychologist)",
+  },
+  {
+    id: "c-emotion",
+    world: "compass",
+    title: "Beri nama pada perasaanmu",
+    summary: "Satu catatan singkat.",
+    minutes: 4,
+    kind: "tool",
+    tool: "emotional-journal",
+    xp: 15,
+    why: "Menamai perasaan sering membuatnya lebih mudah dihadapi.",
+    basis: "Pelabelan afek (Lieberman dkk., 2007, Psychological Science)",
+  },
+  {
+    id: "c-experiment",
+    world: "compass",
+    title: "Coba satu percobaan kecil",
+    summary: "Misi offline. Uji satu minat atau pilihan dalam 20 menit.",
+    minutes: 20,
+    kind: "offline",
+    steps: [
+      "Pilih satu hal yang kamu penasaran (menggambar, coding, memasak, menulis, dan lain-lain).",
+      "Lakukan selama sekitar 20 menit, tanpa target hasil.",
+      "Setelah selesai, catat di kepalamu: apa yang terasa menarik, apa yang tidak.",
+    ],
+    xp: 20,
+    why: "Percobaan kecil memberi informasi nyata tentang minat, lebih dari sekadar menebak.",
+    basis: "Eksplorasi karier lewat percobaan kecil, pendekatan umum",
+  },
+  // ---- Mini game ----
+  {
+    id: "b-game",
+    world: "brain",
+    title: "Game: Tukar Cepat",
+    summary: "Pilih respons sehat saat dorongan muncul.",
+    minutes: 3,
+    kind: "tool",
+    tool: "game-tukar-cepat",
+    xp: 15,
+    why: "Berlatih memilih respons pengganti berulang-ulang membuat pilihan itu lebih mudah diingat saat dorongan nyata datang.",
+    basis: "Niat implementasi dan pelatihan respons (Gollwitzer, 1999), dikemas sebagai game",
+  },
+  {
+    id: "f-game",
+    world: "focus",
+    title: "Game: Bintang Jatuh",
+    summary: "30 detik melatih menahan refleks mengetuk.",
+    minutes: 2,
+    kind: "tool",
+    tool: "game-bintang-jatuh",
+    xp: 15,
+    why: "Tugas go/no-go melatih menahan respons otomatis. Ini latihan menyenangkan, bukan terapi dan tidak terbukti menyembuhkan gangguan perhatian.",
+    basis: "Tugas go/no-go (paradigma standar penelitian kendali impuls), dikemas sebagai game",
+  },
+  {
+    id: "s-game",
+    world: "dream",
+    title: "Game: Napas Bintang",
+    summary: "Napas pelan dengan tantangan menangkap bintang.",
+    minutes: 2,
+    kind: "tool",
+    tool: "game-napas-bintang",
+    xp: 15,
+    why: "Menghembuskan napas lebih lama daripada menarik napas membantu tubuh lebih tenang.",
+    basis: "Napas lambat, pendekatan umum (bukan terapi)",
+  },
+  {
+    id: "l-game",
+    world: "academy",
+    title: "Game: Pasangan Kartu",
+    summary: "Cocokkan kartu belajarmu sendiri.",
+    minutes: 4,
+    kind: "tool",
+    tool: "game-pasangan-kartu",
+    xp: 15,
+    gate: (st) => st.cards.length >= 3,
+    why: "Mencoba mengingat pasangan kartu adalah latihan mengingat sambil bermain.",
+    basis: "Latihan mengingat (Dunlosky dkk., 2013), dikemas sebagai game",
+  },
+  {
+    id: "c-game",
+    world: "compass",
+    title: "Game: Sortir Nilai",
+    summary: "Sortir kartu nilai dengan cepat.",
+    minutes: 3,
+    kind: "tool",
+    tool: "game-sortir-nilai",
+    xp: 15,
+    why: "Menyortir dengan cepat membantu nilai yang paling terasa muncul ke permukaan.",
+    basis: "Klarifikasi nilai (Hayes dkk., 2006), dikemas sebagai game",
+  },
 ];
 
 export const questById = (id: string) => QUESTS.find((q) => q.id === id);
-export const questsOfWorld = (w: "brain" | "focus") => QUESTS.filter((q) => q.world === w);
-
-// ---- Pertanyaan lanjutan onboarding: tiap jawaban menunjuk satu misi pembuka ----
-
-export interface FollowUpOption {
-  label: string;
-  /** Misi yang diutamakan bila belum pernah dikerjakan. Kosong = tidak memengaruhi pilihan. */
-  quest?: string;
-}
-
-export const FOLLOW_UPS: Partial<Record<FocusArea, { q: string; options: FollowUpOption[] }>> = {
-  digital: {
-    q: "Kapan paling sulit berhenti scroll?",
-    options: [
-      { label: "Malam sebelum tidur", quest: "b-boundary" },
-      { label: "Saat belajar atau mengerjakan tugas", quest: "b-read" },
-      { label: "Saat bosan", quest: "b-deck" },
-      { label: "Saat stres atau cemas", quest: "b-urge" },
-      { label: "Hampir sepanjang hari", quest: "b-habit" },
-    ],
-  },
-  fokus: {
-    q: "Apa yang paling sering menghalangimu mulai?",
-    options: [
-      { label: "Tugas terasa terlalu besar", quest: "f-breakdown" },
-      { label: "Tergoda membuka ponsel", quest: "f-intent" },
-      { label: "Cepat lelah atau mengantuk", quest: "f-check" },
-      { label: "Lingkungan berisik", quest: "f-envbuild" },
-      { label: "Tidak tahu harus mulai dari mana", quest: "f-breakdown" },
-    ],
-  },
-};
-
-export function followUpQuestId(area: FocusArea | null, followUp: string | null): string | null {
-  if (!area || !followUp) return null;
-  return FOLLOW_UPS[area]?.options.find((o) => o.label === followUp)?.quest ?? null;
-}
+export const questsOfWorld = (w: WorldId) => QUESTS.filter((q) => q.world === w);
 
 // ---- XP, level, pertumbuhan dunia ----
 
 export function xpOf(state: BloomState): number {
-  return state.completions.reduce((sum, c) => sum + (questById(c.id)?.xp ?? 0), 0);
+  // One-time reward per quest ID. Repeating a cadence-based quest may be useful,
+  // but cannot be farmed for unlimited XP.
+  const rewarded = new Set<string>();
+  return state.completions.reduce((sum, completion) => {
+    if (rewarded.has(completion.id)) return sum;
+    rewarded.add(completion.id);
+    return sum + (completion.rewarded === false ? 0 : questById(completion.id)?.xp ?? 0);
+  }, 0);
 }
 
 /** Level n dimulai di 20*n*(n-1) XP: 0, 40, 120, 240, ... */
@@ -405,7 +730,7 @@ export function levelInfo(xp: number) {
   return { level, into: xp - start, span: next - start, next };
 }
 
-export function growthOf(state: BloomState, world: "brain" | "focus"): number {
+export function growthOf(state: BloomState, world: WorldId): number {
   return state.completions.filter((c) => questById(c.id)?.world === world).length;
 }
 
@@ -420,6 +745,9 @@ function lastDone(state: BloomState, id: string): string | null {
 export function questsForArea(area: FocusArea | null): Quest[] {
   if (area === "digital") return QUESTS.filter((q) => q.world === "brain");
   if (area === "fokus") return QUESTS.filter((q) => q.world === "focus");
+  if (area === "tidur") return QUESTS.filter((q) => q.world === "dream");
+  if (area === "belajar") return QUESTS.filter((q) => q.world === "academy");
+  if (area === "arah") return QUESTS.filter((q) => q.world === "compass");
   return QUESTS;
 }
 
@@ -448,15 +776,10 @@ export function rankQuests(state: BloomState, now: Date, exclude: string[] = [])
   };
   const list = (pool.filter(eligible).length ? pool.filter(eligible) : pool.filter((q) => !exclude.includes(q.id)))
     .map((q, i) => ({ q, i, s: score(q) }))
-    // misi mingguan baru muncul bila sudah ada catatan yang bisa direfleksikan
-    .filter(({ q }) => q.id !== "b-weekly" || state.entries.length >= 3)
+    // misi bergerbang (mis. tinjauan) baru muncul bila sudah ada bahan untuk ditinjau
+    .filter(({ q }) => !q.gate || q.gate(state))
     .sort((a, b) => (a.s === b.s ? a.i - b.i : a.s - b.s));
-  const ranked = list.map((x) => x.q);
-  // jawaban onboarding: misi yang cocok didahulukan selama belum pernah dikerjakan
-  const pref = followUpQuestId(state.profile.focusArea, state.profile.followUp);
-  const at = pref ? ranked.findIndex((q) => q.id === pref) : -1;
-  if (pref && at > 0 && !lastDone(state, pref)) ranked.unshift(...ranked.splice(at, 1));
-  return ranked;
+  return list.map((x) => x.q);
 }
 
 export function pickMainQuest(state: BloomState, now: Date): Quest | null {

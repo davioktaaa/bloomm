@@ -9,10 +9,12 @@ import { Logo, Disclaimer } from "./Chrome";
 import { Mascot } from "./Mascot";
 
 const NAV: { href: string; label: string; icon: IconName }[] = [
-  { href: "/home", label: "Home", icon: "home" },
+  { href: "/home", label: "Beranda", icon: "home" },
   { href: "/worlds", label: "Dunia", icon: "map" },
   { href: "/quests", label: "Misi", icon: "list" },
-  { href: "/journey", label: "Journey", icon: "route" },
+  { href: "/wonder", label: "Jelajah", icon: "leaf" },
+  { href: "/arcade", label: "Permainan", icon: "game" },
+  { href: "/journey", label: "Perjalanan", icon: "route" },
   { href: "/profile", label: "Profil", icon: "user" },
 ];
 
@@ -44,8 +46,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh pb-24 md:pb-0">
       <header className="border-b border-line bg-cream/90 backdrop-blur-sm md:sticky md:top-0 md:z-30">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-3">
-          <Link href="/home" aria-label="Bloom, ke Home">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-3 py-3 sm:px-5">
+          <Link href="/home" aria-label="BLOOM, ke Beranda">
             <Logo />
           </Link>
           <nav aria-label="Navigasi utama" className="hidden items-center gap-1 md:flex">
@@ -84,22 +86,23 @@ export function AppShell({ children }: { children: ReactNode }) {
         aria-label="Navigasi utama"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm md:hidden"
       >
-        <ul className="mx-auto flex max-w-md justify-between px-2">
+        <ul className="mx-auto flex max-w-xl justify-between px-1 sm:px-2">
           {NAV.map((n) => {
             const active = isActive(n.href);
             return (
-              <li key={n.href} className="flex-1">
+              <li key={n.href} className={`min-w-0 ${active ? "flex-[1.6] min-[390px]:flex-1" : "flex-1"}`}>
                 <Link
                   href={n.href}
                   aria-current={active ? "page" : undefined}
-                  className={`flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-2xl text-xs font-bold ${
+                  className={`flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-2xl text-[10px] font-bold sm:text-xs ${
                     active ? "text-moss-800" : "text-ink-soft"
                   }`}
                 >
                   <span className={`grid h-7 w-12 place-items-center rounded-full ${active ? "bg-moss-100" : ""}`}>
                     <Icon name={n.icon} size={22} />
                   </span>
-                  {n.label}
+                  {/* Layar sempit: hanya label aktif yang terlihat; lainnya tetap dibaca pembaca layar. */}
+                  <span className={active ? "" : "max-[389px]:sr-only"}>{n.label}</span>
                 </Link>
               </li>
             );

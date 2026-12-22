@@ -1,7 +1,4 @@
-"use client";
-
 import { HELP } from "@/lib/safety";
-import { useBloom } from "@/lib/store";
 import { Icon } from "./Icon";
 
 export function HelpNumbers() {
@@ -14,7 +11,7 @@ export function HelpNumbers() {
           <a className="font-bold underline underline-offset-2" href="tel:112">
             {HELP.emergency.value}
           </a>{" "}
-          ({HELP.emergency.label.toLowerCase()}).
+          ({HELP.emergency.label.toLowerCase()}). Jika 112 belum tersedia di wilayahmu, hubungi layanan darurat setempat atau layanan medis 119.
         </span>
       </li>
       <li className="flex gap-3">
@@ -24,7 +21,7 @@ export function HelpNumbers() {
           <a className="font-bold underline underline-offset-2" href="tel:119">
             {HELP.crisis.phone}
           </a>{" "}
-          ({HELP.crisis.dialHint}) atau buka{" "}
+          atau buka{" "}
           <a className="font-bold underline underline-offset-2" href={HELP.crisis.site} rel="noopener noreferrer" target="_blank">
             healing119.id
           </a>
@@ -37,13 +34,11 @@ export function HelpNumbers() {
 
 /** Ditampilkan saat teks pengguna memuat sinyal risiko. Gamifikasi dihentikan. */
 export function SafetyCard({ onContinue }: { onContinue?: () => void }) {
-  const { state } = useBloom();
-  const inCloud = state.settings.cloudSync && state.settings.cloudJournal;
   return (
     <section role="alert" className="rounded-3xl border-2 border-blush-300 bg-blush-100 p-6 sm:p-8">
       <h2 className="text-2xl">Terima kasih sudah menuliskannya</h2>
       <p className="mt-3">
-        Yang kamu tulis terdengar berat. Kamu tidak harus menghadapinya sendirian, dan permainan ini bisa menunggu.
+        Yang kamu tulis terdengar berat. Kamu tidak harus menghadapinya sendirian, dan aktivitas ini bisa menunggu.
         Tidak ada poin atau hadiah untuk catatan ini.
       </p>
       <div className="my-5 rounded-2xl bg-paper p-5">
@@ -51,9 +46,7 @@ export function SafetyCard({ onContinue }: { onContinue?: () => void }) {
       </div>
       <p className="text-[0.97rem]">
         Kalau memungkinkan, hubungi juga seseorang yang kamu percaya sekarang: keluarga, teman, atau tenaga profesional.
-        {inCloud
-          ? "Catatanmu tersimpan di perangkatmu dan di cloud karena sinkron jurnal menyala. Kamu bisa menghapusnya kapan saja di Journey atau Profil."
-          : "Catatanmu tersimpan di perangkatmu dan bisa kamu hapus kapan saja di Journey atau Profil."}
+        Teks yang memicu pemeriksaan ini tidak disimpan oleh alat ini. Pemeriksaan kata kunci bisa keliru dan tidak dapat menilai seluruh konteks atau mendeteksi semua keadaan darurat.
       </p>
       {onContinue && (
         <button

@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { removeEntry, useBloom } from "@/lib/store";
 import { questById } from "@/lib/quests";
-import { describeEntry, entriesOf, focusPatterns, focusStats, triggerCounts, within } from "@/lib/insights";
+import { describeEntry, entriesOf, focusStats, triggerCounts, within } from "@/lib/insights";
 import { formatDate, formatTime } from "@/lib/util";
 import { TOOLS } from "./tools/registry";
 import { Mascot } from "./Mascot";
@@ -44,16 +44,21 @@ export function JourneyView() {
     })),
   ].sort((a, b) => (a.at < b.at ? 1 : -1));
 
-  const weekQuests = state.completions.filter((c) => within(c.at, now, 7)).length;
-  const weekNotes = state.entries.filter((e) => within(e.at, now, 7)).length;
+  const weekCompletions = state.completions.filter((c) => within(c.at, now, 7));
+  const weekEntries = state.entries.filter((e) => within(e.at, now, 7));
+  const weekQuests = weekCompletions.length;
+  const weekNotes = weekEntries.length;
+  const activityCounts = new Map<string, number>();
+  for (const entry of weekEntries) activityCounts.set(entry.type, (activityCounts.get(entry.type) ?? 0) + 1);
+  const mostUsed = [...activityCounts.entries()].sort((a, b) => b[1] - a[1])[0];
+  const mostHelpful = [...weekCompletions].filter((completion) => completion.rating !== null).sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))[0];
   const focus = focusStats(entriesOf(state, "focus-timer", now, 7));
   const triggers = triggerCounts(entriesOf(state, "trigger-journal", now, 7)).slice(0, 3);
-  const patterns = focusPatterns(state, now);
 
   if (items.length === 0) {
     return (
       <>
-        <PageTitle eyebrow="Journey" title="Perjalananmu" />
+        <PageTitle eyebrow="Perjalanan" title="Perjalananmu" />
         <div className="grid place-items-center py-10 text-center">
           <Mascot mood="calm" size={130} />
           <p className="mt-4 max-w-sm text-lg text-ink-soft">Belum ada jejak di sini. Perjalananmu akan muncul setelah misi atau catatan pertama, tidak perlu terburu-buru.</p>
@@ -65,7 +70,7 @@ export function JourneyView() {
   const dayOf = (at: string) => new Date(at).toDateString();
   return (
     <>
-      <PageTitle eyebrow="Journey" title="Perjalananmu">
+      <PageTitle eyebrow="Perjalanan" title="Perjalananmu">
         Jejak langkah kecilmu. Ringkasan ini hanya cerminan catatanmu, bukan penilaian dan bukan penjelasan sebab-akibat.
       </PageTitle>
 
@@ -89,25 +94,28 @@ export function JourneyView() {
         )}
       </section>
 
-      {patterns && (
-        <section aria-labelledby="pola-fokus" className="mb-10 rounded-3xl bg-sun-100 p-6">
-          <h2 id="pola-fokus" className="text-xl">
-            Pola fokus, 30 hari terakhir
-          </h2>
-          <p className="mt-1 text-ink-soft">{patterns.sessions} sesi tercatat. Ini cerminan catatanmu, bukan penilaian dan bukan penjelasan sebab-akibat.</p>
-          <ul className="mt-3 space-y-1 text-ink-soft">
-            {patterns.parts.map((p) => (
-              <li key={p.part}>
-                <strong className="text-ink">{p.part}:</strong> {p.sessions} sesi
-                {p.avgRating !== null ? `, rata-rata rasa fokus ${p.avgRating.toFixed(1)} dari 5` : ""}
-              </li>
-            ))}
-          </ul>
-          {patterns.distractions.length > 0 && (
-            <p className="mt-3 text-ink-soft">Gangguan yang paling sering kamu catat: {patterns.distractions.map(([k, n]) => `${k} (${n})`).join(", ")}.</p>
-          )}
-        </section>
-      )}
+      <section aria-labelledby="weekly-recap" className="mb-10 rounded-3xl border border-line bg-paper p-6">
+        <p className="text-xs font-extrabold uppercase tracking-widest text-moss-700">WEEKLY RECAP</p>
+        <h2 id="weekly-recap" className="mt-1 text-2xl">Hal yang terlihat minggu ini</h2>
+        <div className="mt-5 grid gap-5 sm:grid-cols-2">
+          <div>
+            <h3 className="font-bold">Aktivitas paling sering</h3>
+            <p className="mt-1 text-sm text-ink-soft">{mostUsed ? `${TOOLS[mostUsed[0] as keyof typeof TOOLS]?.title ?? mostUsed[0]} · ${mostUsed[1]} catatan` : "Belum ada aktivitas yang tercatat minggu ini."}</p>
+          </div>
+          <div>
+            <h3 className="font-bold">Yang berhasil dilakukan</h3>
+            <p className="mt-1 text-sm text-ink-soft">{weekQuests ? `${weekQuests} misi diselesaikan. ${weekCompletions.slice(0, 2).map((completion) => questById(completion.id)?.title ?? completion.id).join("; ")}` : "Belum ada misi yang dicatat minggu ini, dan itu tidak mengurangi progresmu."}</p>
+          </div>
+          <div>
+            <h3 className="font-bold">Aktivitas yang terasa membantu</h3>
+            <p className="mt-1 text-sm text-ink-soft">{mostHelpful ? `${questById(mostHelpful.id)?.title ?? mostHelpful.id} · penilaian ${mostHelpful.rating}/5 dari refleksimu.` : "Belum ada refleksi bantuan minggu ini. Kamu boleh memberi penilaian saat menyelesaikan misi berikutnya."}</p>
+          </div>
+          <div>
+            <h3 className="font-bold">Ide minggu berikutnya</h3>
+            <p className="mt-1 text-sm text-ink-soft">{mostUsed ? `Jika aktivitas ${TOOLS[mostUsed[0] as keyof typeof TOOLS]?.title ?? mostUsed[0]} terasa cocok, kamu bisa mengulanginya atau mencoba satu aktivitas pelengkap. Pilih sesuai energimu.` : "Pilih satu aktivitas kecil yang terasa relevan. Tidak ada target wajib atau streak."}</p>
+          </div>
+        </div>
+      </section>
 
       <ol className="space-y-1">
         {items.slice(0, shown).map((it, i, arr) => {

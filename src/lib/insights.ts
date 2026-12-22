@@ -2,10 +2,14 @@ import type { BloomState, Entry, ToolSlug } from "./schema";
 
 const DAY = 86_400_000;
 
-export const within = (iso: string, now: Date, days: number) => now.getTime() - new Date(iso).getTime() < days * DAY;
+export const within = (iso: string, now: Date, days: number) => {
+  const timestamp = Date.parse(iso);
+  const elapsed = now.getTime() - timestamp;
+  return Number.isFinite(timestamp) && Number.isFinite(days) && days >= 0 && elapsed >= 0 && elapsed < days * DAY;
+};
 
 export function entriesOf(state: BloomState, type: ToolSlug, now?: Date, days?: number): Entry[] {
-  return state.entries.filter((e) => e.type === type && (!now || !days || within(e.at, now, days)));
+  return state.entries.filter((e) => e.type === type && (!now || days === undefined || within(e.at, now, days)));
 }
 
 export function latestEntry(state: BloomState, type: ToolSlug): Entry | undefined {
@@ -60,53 +64,52 @@ export function describeEntry(e: Entry): string {
       return list(d.kinds) || str(d.note);
     case "focus-review":
       return str(d.change) || str(d.helped);
-    case "activity-deck":
-      return str(d.picked) ? `Dipilih: ${str(d.picked)}` : "";
-    case "env-builder":
-      return str(d.annoying) ? `Paling mengganggu: ${str(d.annoying)}` : list(d.picks);
+    case "sleep-diary": {
+      const m = sleepDurationMin(d.bed, d.wake);
+      return [m ? `${Math.floor(m / 60)} j ${m % 60} m` : "", typeof d.quality === "number" ? `kualitas ${d.quality}/5` : ""].filter(Boolean).join(" · ");
+    }
+    default:
+      return genericLine(d);
   }
 }
 
-// ---- Pola fokus (Focus Pattern Insights) ----
-
-export const DAY_PARTS = ["Pagi", "Siang", "Sore", "Malam"] as const;
-export type DayPart = (typeof DAY_PARTS)[number];
-
-export function dayPartOf(iso: string): DayPart {
-  const h = new Date(iso).getHours();
-  if (h >= 5 && h < 11) return "Pagi";
-  if (h >= 11 && h < 15) return "Siang";
-  if (h >= 15 && h < 19) return "Sore";
-  return "Malam";
+/** "23:30" -> menit sejak tengah malam, atau null bila tidak valid. */
+export function parseHM(v: unknown): number | null {
+  if (typeof v !== "string") return null;
+  const m = /^(\d{1,2}):(\d{2})$/.exec(v);
+  if (!m) return null;
+  const h = Number(m[1]);
+  const mi = Number(m[2]);
+  return h < 24 && mi < 60 ? h * 60 + mi : null;
 }
 
-export interface FocusPatterns {
-  sessions: number;
-  parts: { part: DayPart; sessions: number; avgRating: number | null }[];
-  distractions: [string, number][];
+/** Durasi tidur dalam menit; melewati tengah malam ditangani. Sama persis = tidak valid. */
+export function sleepDurationMin(bed: unknown, wake: unknown): number | null {
+  const b = parseHM(bed);
+  const w = parseHM(wake);
+  if (b === null || w === null || b === w) return null;
+  return w > b ? w - b : w + 1440 - b;
 }
 
-/**
- * Ringkasan pola dari sesi fokus dan jurnal gangguan. Hanya muncul bila ada
- * cukup data (minimal 3 sesi). Ini cermin catatan, bukan penjelasan sebab-akibat.
- */
-export function focusPatterns(state: BloomState, now: Date, days = 30): FocusPatterns | null {
-  const sessions = entriesOf(state, "focus-timer", now, days);
-  if (sessions.length < 3) return null;
-  const parts = DAY_PARTS.map((part) => {
-    const inPart = sessions.filter((e) => dayPartOf(e.at) === part);
-    const ratings = inPart.map((e) => e.data.rating).filter((r): r is number => typeof r === "number");
-    return {
-      part,
-      sessions: inPart.length,
-      avgRating: ratings.length ? ratings.reduce((a, b) => a + b, 0) / ratings.length : null,
-    };
-  }).filter((p) => p.sessions > 0);
-  const counts = new Map<string, number>();
-  for (const e of entriesOf(state, "distraction-journal", now, days)) {
-    const kinds = e.data.kinds;
-    if (Array.isArray(kinds)) for (const k of kinds) counts.set(k, (counts.get(k) ?? 0) + 1);
+export function sleepStats(entries: Entry[]) {
+  const diary = entries.filter((e) => e.type === "sleep-diary");
+  const durs = diary.map((e) => sleepDurationMin(e.data.bed, e.data.wake)).filter((x): x is number => x !== null);
+  const quals = diary.map((e) => e.data.quality).filter((x): x is number => typeof x === "number");
+  const beds = diary.map((e) => parseHM(e.data.bed)).filter((x): x is number => x !== null).map((m) => (m < 720 ? m + 1440 : m));
+  const avg = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+  const spread = beds.length > 1 ? Math.max(...beds) - Math.min(...beds) : null;
+  return { nights: diary.length, avgMin: avg(durs), avgQuality: avg(quals), bedSpreadMin: spread };
+}
+
+/** Ringkasan umum untuk alat baru: ambil nilai teks/daftar pertama yang terisi. */
+function genericLine(d: Entry["data"]): string {
+  if (d.skipped === true) return "dilewati";
+  if (typeof d.score === "number") return `skor ${d.score}`;
+  if (typeof d.stars === "number") return `${d.stars} bintang`;
+  if (typeof d.pairs === "number") return `${d.pairs} pasangan, ${d.moves} langkah`;
+  for (const v of Object.values(d)) {
+    if (typeof v === "string" && v.trim()) return v.length > 90 ? `${v.slice(0, 90)}…` : v;
+    if (Array.isArray(v) && v.length) return v.join(", ");
   }
-  const distractions = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
-  return { sessions: sessions.length, parts, distractions };
+  return "";
 }

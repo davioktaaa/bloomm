@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { completeQuest, skipQuest, useBloom } from "@/lib/store";
-import { REVIEW_STATUS, growthOf, questById, worldById } from "@/lib/quests";
+import { completeQuest, skipQuest, updateQuestChecklist, useBloom } from "@/lib/store";
+import { REVIEW_STATUS, growthOf, isChecklistComplete, questById, worldById } from "@/lib/quests";
 import { TOOLS } from "./tools/registry";
 import { Button, Callout, Chip, ChipGroup } from "./ui";
 import { Icon } from "./Icon";
@@ -21,16 +21,34 @@ export function QuestRunner({ id }: { id: string }) {
   const { state } = useBloom();
   const [stage, setStage] = useState<Stage>("intro");
   const [rating, setRating] = useState<number | null>(null);
-  const [checked, setChecked] = useState<boolean[]>(() => (quest.steps ?? []).map(() => false));
+  const [earned, setEarned] = useState(false);
+  const steps = quest.steps ?? [];
+  const [checked, setChecked] = useState<boolean[]>(() => {
+    const saved = state.questProgress.find((progress) => progress.id === id)?.checked ?? [];
+    return steps.map((_, index) => saved[index] === true);
+  });
+  const completedSteps = checked.filter(Boolean).length;
+  const checklistComplete = isChecklistComplete(steps.length, checked);
 
   const exit = () => router.push("/home");
   const Tool = quest.tool ? TOOLS[quest.tool].Component : null;
   const game = state.settings.gamification;
 
   const finish = () => {
-    completeQuest(quest.id, rating);
+    // Guard against duplicate completion (double click, stale tab, or revisit).
+    setEarned(completeQuest(quest.id, rating));
     setStage("done");
   };
+
+  if (quest.gate && !quest.gate(state)) {
+    return (
+      <div className="mx-auto max-w-xl space-y-5">
+        <h1 className="text-3xl">{quest.title}</h1>
+        <Callout title="Misi belum tersedia">Selesaikan aktivitas prasyarat terlebih dahulu. Misi ini akan muncul saat bahan yang dibutuhkan sudah tersedia.</Callout>
+        <Button onClick={() => router.push("/quests")} icon="back">Kembali ke daftar misi</Button>
+      </div>
+    );
+  }
 
   if (stage === "done") {
     const growth = growthOf(state, quest.world);
@@ -41,14 +59,16 @@ export function QuestRunner({ id }: { id: string }) {
         </div>
         <h1 className="mt-4 text-3xl sm:text-4xl">Misi selesai</h1>
         <p className="mt-3 text-lg text-ink-soft">
-          {game
+          {game && earned
             ? `+${quest.xp} XP, dan ${world.name} bertumbuh sedikit (${growth} misi selesai di sini).`
-            : "Langkah kecil ini sudah tercatat. Terima kasih sudah meluangkan waktu."}
+            : game
+              ? `Misi ini sudah pernah diselesaikan; langkah hari ini tetap berarti, tanpa XP tambahan. ${world.name} tetap menunggu tanpa tuntutan.`
+              : "Langkah kecil ini sudah tercatat. Terima kasih sudah meluangkan waktu."}
         </p>
         <p className="mt-2 text-ink-soft">Kalau mau berhenti sekarang, itu cukup. Dunia ini akan menunggu tanpa tuntutan.</p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Button onClick={exit} icon="home">
-            Kembali ke Home
+            Kembali ke Beranda
           </Button>
           <Button variant="secondary" onClick={() => router.push("/quests")}>
             Lihat misi lain
@@ -114,27 +134,50 @@ export function QuestRunner({ id }: { id: string }) {
         <div className="space-y-6">
           <Callout title="Kamu boleh menutup halaman ini">Lakukan misinya di dunia nyata, lalu kembali ke sini untuk menandainya selesai.</Callout>
           <ol className="space-y-3">
-            {(quest.steps ?? []).map((s, i) => (
+            {steps.map((s, i) => (
               <li key={s}>
                 <label className="flex cursor-pointer items-start gap-3 rounded-2xl border-2 border-line bg-paper p-4 has-[:checked]:border-moss-500 has-[:checked]:bg-moss-50">
                   <input
                     type="checkbox"
                     className="mt-1 size-5 shrink-0 accent-[#3e6b4f]"
                     checked={checked[i]}
-                    onChange={() => setChecked(checked.map((c, j) => (j === i ? !c : c)))}
+                    onChange={() => {
+                      const next = checked.map((c, j) => (j === i ? !c : c));
+                      setChecked(next);
+                      updateQuestChecklist(quest.id, next);
+                    }}
                   />
                   <span>{s}</span>
                 </label>
               </li>
             ))}
           </ol>
-          <div className="flex flex-wrap gap-3">
-            <Button onClick={() => setStage("reflect")} icon="check">
-              Sudah kulakukan
-            </Button>
-            <Button variant="quiet" onClick={exit}>
-              Belum, nanti saja
-            </Button>
+          <div className="space-y-3">
+            <div className="flex items-center justify-between text-sm font-semibold text-ink-soft">
+              <span>Progres langkah</span>
+              <span aria-live="polite">{completedSteps} dari {steps.length} selesai</span>
+            </div>
+            <div
+              role="progressbar"
+              aria-label="Progres checklist misi"
+              aria-valuemin={0}
+              aria-valuemax={steps.length}
+              aria-valuenow={completedSteps}
+              className="h-2.5 overflow-hidden rounded-full bg-moss-100"
+            >
+              <div className="h-full rounded-full bg-moss-600 transition-[width] motion-safe:duration-200" style={{ width: `${steps.length ? (completedSteps / steps.length) * 100 : 0}%` }} />
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Button onClick={() => setStage("reflect")} icon="check" disabled={!checklistComplete} aria-describedby={!checklistComplete ? "checklist-hint" : undefined}>
+                Sudah kulakukan
+              </Button>
+              <Button variant="quiet" onClick={exit}>
+                Belum, nanti saja
+              </Button>
+            </div>
+            {!checklistComplete && (
+              <p className="text-sm text-ink-soft" id="checklist-hint">Centang semua langkah di atas untuk melanjutkan. Kamu tetap bisa keluar dan menyelesaikannya nanti.</p>
+            )}
           </div>
         </div>
       )}

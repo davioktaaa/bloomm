@@ -87,9 +87,9 @@ export function HomeView() {
             Lihat peta dunia
           </Link>
         </div>
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {PLAYABLE_WORLDS.map((world) => {
-            const id = world.id as "brain" | "focus";
+            const id = world.id;
             const growth = growthOf(state, id);
             return (
               <Link key={world.id} href={`/worlds/${world.slug}`} className="group block">
@@ -108,6 +108,17 @@ export function HomeView() {
               </Link>
             );
           })}
+        </div>
+      </section>
+
+      <section className="overflow-hidden rounded-[2rem] border border-sky-300 bg-gradient-to-r from-sky-50 via-paper to-moss-50 p-6 sm:p-8">
+        <div className="flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
+          <div className="max-w-2xl">
+            <p className="text-sm font-extrabold uppercase tracking-wider text-sky-700">Dunia penemuan baru</p>
+            <h2 className="mt-2 text-3xl sm:text-4xl">Seberapa luas rasa ingin tahumu?</h2>
+            <p className="mt-2 text-ink-soft">Jelajahi fakta hewan, tumbuhan, bumi, antariksa, dan sains melalui ensiklopedia interaktif serta permainan edukatif.</p>
+          </div>
+          <ButtonLink href="/wonder" trailing="arrow">Mulai menjelajah</ButtonLink>
         </div>
       </section>
 

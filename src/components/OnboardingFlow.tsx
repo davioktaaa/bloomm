@@ -4,12 +4,12 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Mascot, type Mood } from "./Mascot";
 import { WorldBadge } from "./WorldArt";
-import { Button, Callout, Chip } from "./ui";
+import { Button, Chip } from "./ui";
 import { emptyState, finishOnboarding } from "@/lib/store";
 import { FOCUS_AREAS, type FocusArea } from "@/lib/schema";
-import { FOLLOW_UPS, WORLDS, pickMainQuest, worldById } from "@/lib/quests";
+import { WORLDS, pickMainQuest } from "@/lib/quests";
 
-type Step = "welcome" | "area" | "follow" | "later" | "privacy" | "mission";
+type Step = "welcome" | "area" | "follow" | "privacy" | "mission";
 type Choice = FocusArea | "unsure" | "skip";
 
 const AREA_COPY: Record<FocusArea, { title: string; hint: string; world: (typeof WORLDS)[number]["id"] }> = {
@@ -20,11 +20,33 @@ const AREA_COPY: Record<FocusArea, { title: string; hint: string; world: (typeof
   arah: { title: "Arah hidup", hint: "Bingung tujuan, merasa tertinggal", world: "compass" },
 };
 
+const FOLLOW_UPS: Partial<Record<FocusArea, { q: string; options: string[] }>> = {
+  digital: {
+    q: "Kapan paling sulit berhenti scroll?",
+    options: ["Malam sebelum tidur", "Saat belajar atau mengerjakan tugas", "Saat bosan", "Saat stres atau cemas", "Hampir sepanjang hari"],
+  },
+  fokus: {
+    q: "Apa yang paling sering menghalangimu mulai?",
+    options: ["Tugas terasa terlalu besar", "Tergoda membuka ponsel", "Cepat lelah atau mengantuk", "Lingkungan berisik", "Tidak tahu harus mulai dari mana"],
+  },
+  tidur: {
+    q: "Apa yang paling terasa soal tidurmu?",
+    options: ["Jam tidur tidak teratur", "Sulit mulai tidur", "Pikiran berputar di malam hari", "Terlalu lama main ponsel sebelum tidur", "Bangun masih lelah"],
+  },
+  belajar: {
+    q: "Apa yang paling mengganggu cara belajarmu?",
+    options: ["Cepat lupa", "Belajar mepet ujian", "Tidak tahu cara belajar efektif", "Sulit mengatur jadwal belajar", "Belajar lama tapi hasilnya kurang"],
+  },
+  arah: {
+    q: "Apa yang paling terasa soal arahmu?",
+    options: ["Bingung memilih jurusan atau karier", "Merasa tertinggal dari teman", "Tidak tahu minatku", "Terlalu banyak overthinking", "Sulit memutuskan"],
+  },
+};
+
 const MASCOT_LINE: Record<Step, { mood: Mood; text: string }> = {
   welcome: { mood: "cheer", text: "Hai, aku Kuncup! Aku akan menemanimu menumbuhkan dunia kecil, selangkah demi selangkah." },
   area: { mood: "happy", text: "Satu pertanyaan saja dulu. Jawabannya boleh apa saja, termasuk “belum tahu”." },
   follow: { mood: "calm", text: "Satu pertanyaan lagi, dan ini boleh dilewati." },
-  later: { mood: "calm", text: "Dunia itu masih kami siapkan. Sambil menunggu, ada dua dunia yang sudah bisa kamu kunjungi." },
   privacy: { mood: "calm", text: "Sebelum mulai, ini soal datamu." },
   mission: { mood: "cheer", text: "Ini misi pertamamu. Kecil dan aman, kamu bisa mencobanya sekarang atau nanti." },
 };
@@ -38,14 +60,12 @@ export function OnboardingFlow() {
 
   const area: FocusArea | null = choice && (FOCUS_AREAS as readonly string[]).includes(choice) ? (choice as FocusArea) : null;
   const followUp = area ? FOLLOW_UPS[area] : undefined;
-  const unplayable = !!area && !WORLDS.find((w) => w.area === area)?.playable;
 
   const firstQuest = useMemo(() => {
     const s = emptyState();
     s.profile.focusArea = area;
-    s.profile.followUp = follow;
     return pickMainQuest(s, new Date());
-  }, [area, follow]);
+  }, [area]);
 
   const finish = (to: string) => {
     finishOnboarding(area, follow);
@@ -54,13 +74,12 @@ export function OnboardingFlow() {
 
   const afterArea = () => {
     if (followUp) setStep("follow");
-    else if (unplayable) setStep("later");
     else setStep("privacy");
   };
 
   const line = MASCOT_LINE[step];
-  // Urutan langkah yang benar-benar akan dilalui pengguna ini.
-  const shown: Step[] = ["welcome", "area", ...(followUp ? (["follow"] as Step[]) : []), ...(unplayable && !followUp ? (["later"] as Step[]) : []), "privacy", "mission"];
+  const order: Step[] = ["welcome", "area", "follow", "privacy", "mission"];
+  const shown = order.filter((s) => s !== "follow" || followUp);
   const idx = Math.max(0, shown.indexOf(step));
 
   return (
@@ -86,13 +105,7 @@ export function OnboardingFlow() {
             <Button onClick={() => setStep("area")} icon="arrow">
               Ayo mulai
             </Button>
-            <Button
-              variant="quiet"
-              onClick={() => {
-                setChoice("skip");
-                setStep("privacy");
-              }}
-            >
+            <Button variant="quiet" onClick={() => { setChoice("skip"); setStep("privacy"); }}>
               Lewati pengenalan
             </Button>
           </div>
@@ -144,8 +157,8 @@ export function OnboardingFlow() {
           <h2 className="font-display text-2xl font-bold sm:text-3xl">{followUp.q}</h2>
           <div className="mt-5 flex flex-wrap gap-2.5">
             {followUp.options.map((o) => (
-              <Chip key={o.label} selected={follow === o.label} onClick={() => setFollow(follow === o.label ? null : o.label)}>
-                {o.label}
+              <Chip key={o} selected={follow === o} onClick={() => setFollow(follow === o ? null : o)}>
+                {o}
               </Chip>
             ))}
             <Chip selected={follow === "belum tahu"} onClick={() => setFollow(follow === "belum tahu" ? null : "belum tahu")}>
@@ -156,32 +169,13 @@ export function OnboardingFlow() {
             </Chip>
           </div>
           <p className="mt-4 text-sm text-ink-soft">
-            Jawaban ini hanya dipakai untuk memilih misi pertama yang disarankan. Kamu tidak perlu memilih salah satunya.
+            Jawaban ini hanya dipakai untuk memilih misi pertama. Kamu tidak perlu memilih salah satunya.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Button onClick={() => setStep("privacy")} icon="arrow">
               {follow ? "Lanjut" : "Lewati"}
             </Button>
           </div>
-        </div>
-      )}
-
-      {step === "later" && area && (
-        <div className="rise space-y-4">
-          <h2 className="font-display text-2xl font-bold sm:text-3xl">{worldById(AREA_COPY[area].world).name} belum dibuka</h2>
-          <p className="text-ink-soft">
-            Pilihanmu ({AREA_COPY[area].title.toLowerCase()}) kami catat di perangkatmu. Di versi awal ini kamu bisa mulai dari Brain
-            Forest dan Focus Kingdom.
-          </p>
-          {area === "tidur" && (
-            <Callout title="Soal tidur">
-              Kalau sulit tidur terasa mengganggu aktivitasmu atau berlangsung lama, bicarakan dengan tenaga kesehatan. Aplikasi ini
-              belum punya modul tidur dan tidak bisa menilai penyebabnya.
-            </Callout>
-          )}
-          <Button onClick={() => setStep("privacy")} icon="arrow">
-            Lanjut
-          </Button>
         </div>
       )}
 

@@ -9,8 +9,11 @@
 
   --color-moss-50: #f1f7f0;
   --color-moss-100: #dcebdc;
+  --color-moss-200: #c3dfc5;
   --color-moss-300: #a9d0ae;
+  --color-moss-400: #8cba95;
   --color-moss-500: #6fa37c;
+  --color-moss-600: #568a65;
   --color-moss-700: #3e6b4f;
   --color-moss-800: #2f5540;
 
@@ -29,9 +32,12 @@
   --color-sky-500: #6fa8d6;
   --color-sky-700: #2f6592;
 
+  --color-blush-50: #fcefed;
   --color-blush-100: #f9dedb;
+  --color-blush-200: #f5c9c4;
   --color-blush-300: #f0b4ae;
   --color-blush-500: #e88a82;
+  --color-blush-600: #b85049;
   --color-blush-700: #a4443e;
 
   --font-sans: "Nunito Variable", ui-sans-serif, system-ui, sans-serif;
@@ -166,4 +172,25 @@ html.no-motion *::after {
   animation: none !important;
   transition: none !important;
   scroll-behavior: auto !important;
+}
+
+@keyframes fall {
+  from { top: -3rem; }
+  to { top: 360px; }
+}
+.fall {
+  animation-name: fall;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+
+@keyframes wonderFloat {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-10px) rotate(3deg); }
+}
+.wonder-float { animation: wonderFloat 4.5s ease-in-out infinite; }
+.wonder-float-delayed { animation: wonderFloat 5.5s ease-in-out -1.8s infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .wonder-float, .wonder-float-delayed { animation: none !important; }
 }
