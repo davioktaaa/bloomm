@@ -2,7 +2,7 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
-import { CanvasTexture, DoubleSide, Matrix4, Shape, Vector2, type Group, type InstancedMesh, type PerspectiveCamera } from "three";
+import { CanvasTexture, DoubleSide, Matrix4, Shape, SRGBColorSpace, Vector2, type Group, type InstancedMesh, type PerspectiveCamera } from "three";
 
 type V = [number, number, number];
 type Anim = (t: number, g: Group) => void;
@@ -20,7 +20,8 @@ function Tag({ p, children }: { p: V; children: string }) {
     const el = document.createElement("canvas"); const x = el.getContext("2d")!; const font = "600 40px sans-serif";
     x.font = font; el.width = Math.ceil(x.measureText(children).width) + 28; el.height = 60;
     x.fillStyle = "#fffffff0"; x.fillRect(0, 0, el.width, 60); x.fillStyle = "#1f2b22"; x.font = font; x.textBaseline = "middle"; x.fillText(children, 14, 32);
-    return { map: new CanvasTexture(el), w: el.width / 150 };
+    const map = new CanvasTexture(el); map.colorSpace = SRGBColorSpace;
+    return { map, w: el.width / 150 };
   }, [children]);
   useEffect(() => () => map.dispose(), [map]);
   return <sprite position={p} scale={[w, 0.4, 1]}><spriteMaterial map={map} depthTest={false} /></sprite>;
@@ -31,7 +32,8 @@ function Planet({ r, c }: { r: number; c: string }) {
     const el = document.createElement("canvas"); el.width = 128; el.height = 64;
     const x = el.getContext("2d")!; x.fillStyle = c; x.fillRect(0, 0, 128, 64);
     for (let i = 0; i < 60; i++) { x.fillStyle = i % 2 ? "#ffffff22" : "#00000022"; x.fillRect((i * 37) % 128, (i * 23) % 64, 10 + (i % 25), 3); }
-    return new CanvasTexture(el);
+    const texture = new CanvasTexture(el); texture.colorSpace = SRGBColorSpace;
+    return texture;
   }, [c]);
   useEffect(() => () => map.dispose(), [map]);
   return <mesh><sphereGeometry args={[r, 32, 24]} /><meshStandardMaterial map={map} /></mesh>;
