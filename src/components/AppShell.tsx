@@ -18,7 +18,7 @@ const NAV: { href: string; label: string; icon: IconName }[] = [
   { href: "/profile", label: "Profil", icon: "user" },
 ];
 
-export function Loading() {
+function Loading() {
   return (
     <div role="status" className="grid min-h-dvh place-items-center">
       <div className="text-center">
@@ -44,13 +44,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <div className="min-h-dvh pb-24 md:pb-0">
-      <header className="border-b border-line bg-cream/90 backdrop-blur-sm md:sticky md:top-0 md:z-30">
+    <div className="min-h-dvh pb-24 lg:pb-0">
+      <header className="border-b border-line bg-cream/90 backdrop-blur-sm lg:sticky lg:top-0 lg:z-30">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-3 py-3 sm:px-5">
           <Link href="/home" aria-label="BLOOM, ke Beranda">
             <Logo />
           </Link>
-          <nav aria-label="Navigasi utama" className="hidden items-center gap-1 md:flex">
+          <nav aria-label="Navigasi utama" className="hidden items-center gap-1 lg:flex">
             {NAV.map((n) => (
               <Link
                 key={n.href}
@@ -84,7 +84,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <nav
         aria-label="Navigasi utama"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm lg:hidden"
       >
         <ul className="mx-auto flex max-w-xl justify-between px-1 sm:px-2">
           {NAV.map((n) => {

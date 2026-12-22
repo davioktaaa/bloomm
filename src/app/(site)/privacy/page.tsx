@@ -27,7 +27,7 @@ function Block({ id, title, children }: { id?: string; title: string; children: 
 export default function PrivacyPage() {
   return (
     <div className="mx-auto max-w-3xl px-5 pb-20 pt-6">
-      <header className="mb-10 flex items-center gap-5">
+      <header className="mb-10 flex flex-col items-start gap-5 sm:flex-row sm:items-center">
         <Mascot mood="calm" size={96} className="shrink-0" />
         <div>
           <h1 className="text-3xl sm:text-5xl">Privasi & Keselamatan</h1>

@@ -102,7 +102,7 @@ export function useBloom(): Snap {
 /** Ambil state saat ini di luar React (mis. untuk ekspor). */
 export const getState = () => current().state;
 
-export function update(fn: (s: BloomState) => BloomState) {
+function update(fn: (s: BloomState) => BloomState) {
   commit(fn(current().state), true);
 }
 

@@ -3,7 +3,7 @@ import type { Card } from "./schema";
 const DAY = 86_400_000;
 
 /** Jeda (hari) tiap kotak Leitner. Kotak 1 = ulang segera. */
-export const INTERVALS = [0, 1, 3, 7, 14] as const;
+const INTERVALS = [0, 1, 3, 7, 14] as const;
 
 export function dueCards(cards: Card[], now: Date): Card[] {
   return cards.filter((c) => new Date(c.due).getTime() <= now.getTime()).sort((a, b) => a.due.localeCompare(b.due));

@@ -74,7 +74,7 @@ export function describeEntry(e: Entry): string {
 }
 
 /** "23:30" -> menit sejak tengah malam, atau null bila tidak valid. */
-export function parseHM(v: unknown): number | null {
+function parseHM(v: unknown): number | null {
   if (typeof v !== "string") return null;
   const m = /^(\d{1,2}):(\d{2})$/.exec(v);
   if (!m) return null;

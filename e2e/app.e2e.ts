@@ -195,3 +195,13 @@ test("menu bawah muat di layar 320-430px", async ({ page }) => {
     }
   }
 });
+
+test("lebar tablet dan sekitarnya tidak bisa digeser ke samping", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("bloom:v1", JSON.stringify({ v: 1, updatedAt: "2026-12-01T00:00:00.000Z", profile: { onboarded: true, focusArea: null, followUp: null }, settings: { animations: true, gamification: true, cloudSync: false, cloudJournal: false }, completions: [], skips: [], questProgress: [], entries: [], cards: [] })));
+  for (const width of [768, 820, 1024]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.goto("/home");
+    await expect(page.getByRole("navigation", { name: "Navigasi utama" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `lebar ${width}`).toBeLessThanOrEqual(1);
+  }
+});

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useStored } from "@/lib/useStored";
+import { AnimatedLessons } from "./AnimatedLessons";
 
 type Category = "Semua" | "Hewan" | "Tumbuhan" | "Bumi" | "Antariksa" | "Sains";
 type Fact = { id: string; category: Exclude<Category, "Semua">; title: string; fact: string; detail: string; emoji: string; color: string };
@@ -60,7 +61,7 @@ export function WonderView() {
   const [category, setCategory] = useState<Category>("Semua");
   const [activeFact, setActiveFact] = useState<Fact | null>(null);
   const [saved, setSaved] = useStored(STORAGE_KEY, parseSaved);
-  const [mode, setMode] = useState<"jelajah" | "kuis" | "tebak" | "ekosistem">("jelajah");
+  const [mode, setMode] = useState<"jelajah" | "animasi" | "kuis" | "tebak" | "ekosistem">("jelajah");
   const [quizIndex, setQuizIndex] = useState(0);
   const [quizChoice, setQuizChoice] = useState<number | null>(null);
   const [quizScore, setQuizScore] = useState(0);
@@ -106,8 +107,8 @@ export function WonderView() {
       <div className="pointer-events-none absolute bottom-3 right-6 hidden items-end gap-2 sm:flex" aria-hidden="true"><span className="wonder-float text-5xl">🦋</span><span className="wonder-float-delayed text-6xl">🌿</span><span className="text-5xl">🐢</span></div>
     </section>
 
-    <section aria-label="Pilih aktivitas" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-      {[{ id: "jelajah", label: "Ensiklopedia", emoji: "📚", desc: "Baca dan temukan" }, { id: "kuis", label: "Kuis Pengetahuan", emoji: "🧠", desc: "Uji pengetahuan" }, { id: "tebak", label: "Detektif Alam", emoji: "🔎", desc: "Tebak dari petunjuk" }, { id: "ekosistem", label: "Rangkai Ekosistem", emoji: "🌳", desc: "Susun rantai makanan" }].map((item) => <button key={item.id} type="button" onClick={() => setMode(item.id as typeof mode)} aria-pressed={mode === item.id} className={`min-h-28 rounded-2xl border-2 p-3 text-left transition hover:-translate-y-0.5 ${mode === item.id ? "border-moss-700 bg-moss-50 shadow-soft" : "border-line bg-paper hover:border-moss-300"}`}><span className="text-2xl">{item.emoji}</span><span className="mt-1 block font-extrabold">{item.label}</span><span className="block text-xs text-ink-soft">{item.desc}</span></button>)}
+    <section aria-label="Pilih aktivitas" className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+      {[{ id: "jelajah", label: "Ensiklopedia", emoji: "📚", desc: "Baca dan temukan" }, { id: "animasi", label: "Materi Animasi", emoji: "🎞️", desc: "Lihat prosesnya" }, { id: "kuis", label: "Kuis Pengetahuan", emoji: "🧠", desc: "Uji pengetahuan" }, { id: "tebak", label: "Detektif Alam", emoji: "🔎", desc: "Tebak dari petunjuk" }, { id: "ekosistem", label: "Rangkai Ekosistem", emoji: "🌳", desc: "Susun rantai makanan" }].map((item) => <button key={item.id} type="button" onClick={() => setMode(item.id as typeof mode)} aria-pressed={mode === item.id} className={`min-h-28 rounded-2xl border-2 p-3 text-left transition hover:-translate-y-0.5 ${mode === item.id ? "border-moss-700 bg-moss-50 shadow-soft" : "border-line bg-paper hover:border-moss-300"}`}><span className="text-2xl">{item.emoji}</span><span className="mt-1 block font-extrabold">{item.label}</span><span className="block text-xs text-ink-soft">{item.desc}</span></button>)}
     </section>
 
     {mode === "jelajah" && <section>
@@ -115,6 +116,8 @@ export function WonderView() {
       <div className="mb-5 flex gap-2 overflow-x-auto pb-2" aria-label="Filter kategori">{CATEGORIES.map((item) => <button key={item} type="button" onClick={() => setCategory(item)} aria-pressed={category === item} className={`min-h-10 shrink-0 rounded-full border px-4 text-sm font-bold ${category === item ? "border-moss-700 bg-moss-700 text-white" : "border-line bg-paper text-ink-soft hover:border-moss-500"}`}>{item}</button>)}</div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{filtered.map((fact) => <button key={fact.id} type="button" onClick={() => { setActiveFact(fact); markDiscovered(fact); }} className="group min-h-52 rounded-3xl border border-line bg-paper p-5 text-left shadow-[0_5px_18px_-16px_rgba(43,42,51,.5)] transition hover:-translate-y-1 hover:border-moss-300 hover:shadow-soft"><div className="flex items-center justify-between"><span className={`grid h-14 w-14 place-items-center rounded-2xl text-3xl ${fact.color}`}>{fact.emoji}</span>{saved.discovered.includes(fact.id) ? <span className="rounded-full bg-moss-100 px-3 py-1 text-xs font-extrabold text-moss-800">✓ Ditemukan</span> : <span className="text-xs font-bold text-ink-soft">+5 poin</span>}</div><p className="mt-4 text-xs font-extrabold uppercase tracking-wider text-moss-700">{fact.category}</p><h3 className="mt-1 text-xl">{fact.title}</h3><p className="mt-2 line-clamp-2 text-sm text-ink-soft">{fact.fact}</p><span className="mt-4 inline-block text-sm font-extrabold text-moss-800">Buka penemuan →</span></button>)}</div>
     </section>}
+
+    {mode === "animasi" && <AnimatedLessons />}
 
     {mode === "kuis" && <section className="mx-auto max-w-2xl rounded-[2rem] border border-line bg-paper p-5 shadow-soft sm:p-8"><div className="flex items-center justify-between text-sm font-bold text-ink-soft"><span>Tantangan fakta</span><span>Soal {quizIndex + 1} dari {QUIZ.length}</span></div><div className="mt-3 h-2 rounded-full bg-moss-100"><div className="h-2 rounded-full bg-moss-600 transition-all" style={{ width: `${((quizIndex + 1) / QUIZ.length) * 100}%` }} /></div><p className="mt-8 text-center text-5xl">🧠</p><h2 className="mt-4 text-center text-2xl">{QUIZ[quizIndex].q}</h2><div className="mt-6 grid gap-3 sm:grid-cols-2">{QUIZ[quizIndex].choices.map((choice, i) => <button key={choice} type="button" disabled={quizChoice !== null} onClick={() => answerQuiz(i)} className={`min-h-14 rounded-2xl border-2 px-4 text-left font-bold disabled:cursor-default ${quizChoice === i ? i === QUIZ[quizIndex].answer ? "border-moss-700 bg-moss-100" : "border-blush-500 bg-blush-100" : quizChoice !== null && i === QUIZ[quizIndex].answer ? "border-moss-700 bg-moss-50" : "border-line hover:border-moss-400"}`}>{choice}</button>)}</div>{quizChoice !== null && <div className="mt-5 rounded-2xl bg-moss-50 p-4" aria-live="polite"><p className="font-extrabold">{quizChoice === QUIZ[quizIndex].answer ? "Tepat sekali! ✨" : "Belum tepat, yuk pelajari."}</p><p className="mt-1 text-sm text-ink-soft">{QUIZ[quizIndex].explain}</p><button type="button" onClick={nextQuiz} className="mt-4 rounded-full bg-moss-700 px-5 py-2 font-bold text-white">{quizIndex === QUIZ.length - 1 ? "Selesaikan tantangan" : "Soal berikutnya →"}</button></div>}</section>}
 

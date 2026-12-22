@@ -9,13 +9,28 @@ Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Zod · Supabase (opsi
 ## Menjalankan
 
 ```bash
-npm install --legacy-peer-deps
+npm ci               # instalasi persis sesuai package-lock.json
 npm run dev          # http://localhost:3000
-npm test             # unit test logika inti
+npm run lint          # pemeriksaan kualitas kode
+npm run typecheck     # pemeriksaan TypeScript
+npm test              # unit test logika inti
 npm run build && npm start
 ```
 
 Tanpa konfigurasi apa pun, aplikasi berjalan dalam **mode tamu**: semua data di `localStorage`.
+
+## GitHub dan pemeriksaan otomatis
+
+- Unggah **isi folder `bloom/`** ke root repository GitHub (jangan sampai menjadi `repository/bloom/src`).
+- Sertakan `package-lock.json`; jangan unggah `node_modules`, `.next`, `.env.local`, atau file rahasia.
+- GitHub Actions menjalankan `npm ci`, ESLint, TypeScript, unit test, dan production build pada setiap push/PR ke `main` atau `master`.
+- Pastikan workflow **BLOOM CI** berstatus hijau sebelum deploy. Jika gagal, buka log langkah yang merah dan perbaiki error yang dilaporkan.
+- Workflow CI diberi batas waktu 45 menit dan mengunggah diagnostik Playwright ketika gagal, agar penyebab error browser dapat ditelusuri.
+- Jangan menganggap ZIP atau pemeriksaan statis sebagai bukti build berhasil. Status build, typecheck, unit test, dan E2E hanya dinyatakan lulus setelah seluruh langkah CI selesai dengan status hijau.
+- Untuk Vercel, pilih framework Next.js dan root directory `./` jika source berada di root repository. Mode tamu dapat berjalan tanpa variabel Supabase.
+- Jika mengaktifkan Supabase, isi `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_ANON_KEY` melalui GitHub/Vercel Secrets atau Environment Variables; jangan pernah commit `.env.local` atau service-role key.
+
+Catatan: CI memverifikasi instalasi, lint, tipe, unit test, dan build. Lulus CI bukan pengganti pengujian manual alur login, sinkronisasi Supabase, tampilan perangkat, dan seluruh interaksi di browser.
 
 ## Mengaktifkan login dan sinkron (opsional)
 
@@ -122,3 +137,8 @@ Rollback: deploy ulang versi sebelumnya. Perubahan schema hanya mencabut hak ber
 Halaman `/wonder` menambahkan dunia eksplorasi berbahasa Indonesia dengan ensiklopedia interaktif tentang hewan, tumbuhan, bumi, antariksa, dan sains. Pengunjung dapat membuka kartu fakta, memainkan kuis pengetahuan, memecahkan teka-teki petunjuk alam, serta menyusun rantai makanan sederhana. Koleksi penemuan dan poin jelajah disimpan secara lokal di browser pada key `bloom-wonder-progress-v1`; progres ini tidak disinkronkan ke cloud dan tidak menambah XP misi BLOOM. Hadiah poin tantangan hanya diberikan sekali untuk setiap tantangan yang sudah diselesaikan.
 
 Navigasi utama dan nama lima dunia telah dilokalkan ke Bahasa Indonesia. Istilah teknis seperti XP, Supabase, localStorage, dan nama merek BLOOM tetap dipertahankan bila diperlukan.
+
+
+### Pengujian browser (E2E)
+
+Jalankan `npx playwright install chromium` satu kali, lalu `npm run test:e2e`. GitHub Actions juga memasang Chromium dan menjalankan pengujian desktop serta mobile setelah production build. Jika pengujian gagal karena WebGL tidak tersedia di runner, periksa log browser dan pastikan runner menggunakan akselerasi/software rendering yang didukung.

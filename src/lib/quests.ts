@@ -742,7 +742,7 @@ function lastDone(state: BloomState, id: string): string | null {
   return best;
 }
 
-export function questsForArea(area: FocusArea | null): Quest[] {
+function questsForArea(area: FocusArea | null): Quest[] {
   if (area === "digital") return QUESTS.filter((q) => q.world === "brain");
   if (area === "fokus") return QUESTS.filter((q) => q.world === "focus");
   if (area === "tidur") return QUESTS.filter((q) => q.world === "dream");
