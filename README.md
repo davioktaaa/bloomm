@@ -14,7 +14,8 @@ npm run dev          # http://localhost:3000
 npm run lint          # pemeriksaan kualitas kode
 npm run typecheck     # pemeriksaan TypeScript
 npm test              # unit test logika inti
-npm run build && npm start
+npm run build         # production build
+npm start             # jalankan hasil build
 ```
 
 Tanpa konfigurasi apa pun, aplikasi berjalan dalam **mode tamu**: semua data di `localStorage`.
@@ -23,14 +24,12 @@ Tanpa konfigurasi apa pun, aplikasi berjalan dalam **mode tamu**: semua data di 
 
 - Unggah **isi folder `bloom/`** ke root repository GitHub (jangan sampai menjadi `repository/bloom/src`).
 - Sertakan `package-lock.json`; jangan unggah `node_modules`, `.next`, `.env.local`, atau file rahasia.
-- GitHub Actions menjalankan `npm ci`, ESLint, TypeScript, unit test, dan production build pada setiap push/PR ke `main` atau `master`.
+- GitHub Actions menjalankan `npm ci`, ESLint, TypeScript, unit test, production build, lalu Playwright E2E pada setiap push/PR ke `main` atau `master`. Workflow juga bisa dijalankan manual melalui tab Actions.
 - Pastikan workflow **BLOOM CI** berstatus hijau sebelum deploy. Jika gagal, buka log langkah yang merah dan perbaiki error yang dilaporkan.
-- Workflow CI diberi batas waktu 45 menit dan mengunggah diagnostik Playwright ketika gagal, agar penyebab error browser dapat ditelusuri.
-- Jangan menganggap ZIP atau pemeriksaan statis sebagai bukti build berhasil. Status build, typecheck, unit test, dan E2E hanya dinyatakan lulus setelah seluruh langkah CI selesai dengan status hijau.
 - Untuk Vercel, pilih framework Next.js dan root directory `./` jika source berada di root repository. Mode tamu dapat berjalan tanpa variabel Supabase.
 - Jika mengaktifkan Supabase, isi `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_ANON_KEY` melalui GitHub/Vercel Secrets atau Environment Variables; jangan pernah commit `.env.local` atau service-role key.
 
-Catatan: CI memverifikasi instalasi, lint, tipe, unit test, dan build. Lulus CI bukan pengganti pengujian manual alur login, sinkronisasi Supabase, tampilan perangkat, dan seluruh interaksi di browser.
+Catatan: status hijau pada diff GitHub hanya berarti perubahan file ditambahkan. Keberhasilan teknis baru terbukti setelah seluruh job `BLOOM CI` selesai dengan status hijau. CI tidak menggantikan pengujian manual alur login dan sinkronisasi Supabase dengan kredensial proyek yang valid.
 
 ## Mengaktifkan login dan sinkron (opsional)
 
