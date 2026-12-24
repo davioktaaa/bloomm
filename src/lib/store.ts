@@ -8,6 +8,7 @@ import {
   type ToolSlug,
 } from "./schema";
 import { gradeCard } from "./learning";
+import { PSIKOTES_KEY, parseHistory } from "./psikotes";
 import { arcadeProgressSchema } from "./arcade";
 import { nowIso, uid, sameLocalDay } from "./util";
 
@@ -176,7 +177,7 @@ export function setFocusArea(area: FocusArea | null) {
 
 /** Hapus semua data lokal dan mulai dari awal. */
 export function wipeLocal(): boolean {
-  const keys = [KEY, `${KEY}:recovery`, "bloom-arcade-v1", "bloom-arcade-v2", "bloom-arcade-v2:recovery", WONDER_KEY, LESSON_KEY, AI_LESSON_KEY, SYNC_OWNER_KEY];
+  const keys = [KEY, `${KEY}:recovery`, "bloom-arcade-v1", "bloom-arcade-v2", "bloom-arcade-v2:recovery", PSIKOTES_KEY, WONDER_KEY, LESSON_KEY, AI_LESSON_KEY, SYNC_OWNER_KEY];
   const backup = new Map<string, string | null>();
   try {
     for (const key of keys) backup.set(key, localStorage.getItem(key));
@@ -199,6 +200,7 @@ export function exportJson(): string {
   let wonder: unknown = null;
   let lessons: unknown = null;
   let aiLessons: unknown = null;
+  let psikotes: unknown = null;
   try {
     const raw = localStorage.getItem("bloom-arcade-v2");
     if (raw) {
@@ -211,17 +213,19 @@ export function exportJson(): string {
     if (lessonRaw) lessons = parseProgress(lessonRaw);
     const aiRaw = localStorage.getItem(AI_LESSON_KEY);
     if (aiRaw) aiLessons = parseAiLessons(aiRaw);
+    const psikotesRaw = localStorage.getItem(PSIKOTES_KEY);
+    if (psikotesRaw) psikotes = parseHistory(psikotesRaw);
     const wonderRaw = localStorage.getItem(WONDER_KEY);
     if (wonderRaw) { const parsedWonder: unknown = JSON.parse(wonderRaw); if (isWonderBackup(parsedWonder)) wonder = parsedWonder; }
   } catch { /* backup utama tetap tersedia meski salah satu penyimpanan tambahan tidak bisa dibaca */ }
-  return JSON.stringify({ format: "bloom-backup", version: 3, state: current().state, arcade, arcadeV1, wonder, lessons, aiLessons }, null, 2);
+  return JSON.stringify({ format: "bloom-backup", version: 3, state: current().state, arcade, arcadeV1, wonder, lessons, aiLessons, psikotes }, null, 2);
 }
 
 export function importJson(text: string): { ok: true } | { ok: false; error: string } {
   try {
     const raw: unknown = JSON.parse(text);
     const isBackup = !!raw && typeof raw === "object" && (raw as { format?: unknown }).format === "bloom-backup";
-    const payload = isBackup ? (raw as { state?: unknown; arcade?: unknown; arcadeV1?: unknown; wonder?: unknown; lessons?: unknown; aiLessons?: unknown }) : null;
+    const payload = isBackup ? (raw as { state?: unknown; arcade?: unknown; arcadeV1?: unknown; wonder?: unknown; lessons?: unknown; aiLessons?: unknown; psikotes?: unknown }) : null;
     const parsed = stateSchema.safeParse(isBackup ? payload?.state : raw);
     if (!parsed.success) return { ok: false, error: "Format berkas tidak dikenali." };
 
@@ -253,6 +257,7 @@ export function importJson(text: string): { ok: true } | { ok: false; error: str
       const previousWonder = localStorage.getItem(WONDER_KEY);
       const previousLessons = localStorage.getItem(LESSON_KEY);
       const previousAi = localStorage.getItem(AI_LESSON_KEY);
+      const previousPsikotes = localStorage.getItem(PSIKOTES_KEY);
       try {
         if (arcadeJson !== null) localStorage.setItem("bloom-arcade-v2", arcadeJson);
         else localStorage.removeItem("bloom-arcade-v2");
@@ -263,6 +268,7 @@ export function importJson(text: string): { ok: true } | { ok: false; error: str
         // Backup lama tanpa data pelajaran: biarkan progres yang ada.
         if (payload?.lessons) localStorage.setItem(LESSON_KEY, JSON.stringify(parseProgress(payload.lessons)));
         if (payload?.aiLessons) localStorage.setItem(AI_LESSON_KEY, JSON.stringify(parseAiLessons(payload.aiLessons)));
+        if (payload?.psikotes) localStorage.setItem(PSIKOTES_KEY, JSON.stringify(parseHistory(JSON.stringify(payload.psikotes))));
       } catch {
         try {
           if (previousV2 === null) localStorage.removeItem("bloom-arcade-v2"); else localStorage.setItem("bloom-arcade-v2", previousV2);
@@ -270,6 +276,7 @@ export function importJson(text: string): { ok: true } | { ok: false; error: str
           if (previousWonder === null) localStorage.removeItem(WONDER_KEY); else localStorage.setItem(WONDER_KEY, previousWonder);
           if (previousLessons === null) localStorage.removeItem(LESSON_KEY); else localStorage.setItem(LESSON_KEY, previousLessons);
           if (previousAi === null) localStorage.removeItem(AI_LESSON_KEY); else localStorage.setItem(AI_LESSON_KEY, previousAi);
+          if (previousPsikotes === null) localStorage.removeItem(PSIKOTES_KEY); else localStorage.setItem(PSIKOTES_KEY, previousPsikotes);
         } catch { /* keep best-effort rollback */ }
         return { ok: false, error: "Penyimpanan tambahan tidak tersedia; data lama dipertahankan sebisa mungkin." };
       }
