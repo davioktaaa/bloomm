@@ -1,5 +1,6 @@
 "use client";
 
+import { LessonSpotlight } from "./LessonList";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useBloom } from "@/lib/store";
@@ -78,6 +79,8 @@ export function HomeView() {
         </div>
       </section>
 
+      <LessonSpotlight />
+
       <section aria-labelledby="duniamu">
         <div className="mb-4 flex items-end justify-between gap-4">
           <h2 id="duniamu" className="text-2xl sm:text-3xl">
@@ -87,7 +90,7 @@ export function HomeView() {
             Lihat peta dunia
           </Link>
         </div>
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="stagger grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {PLAYABLE_WORLDS.map((world) => {
             const id = world.id;
             const growth = growthOf(state, id);

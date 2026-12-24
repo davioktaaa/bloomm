@@ -87,7 +87,7 @@ export const TOOLS: Record<ToolSlug, ToolDef> = {
   "goal-map": { title: "Peta tujuan", blurb: "Tujuan jadi langkah-langkah kecil.", world: "compass", Component: GoalMap },
   "emotional-journal": { title: "Jurnal perasaan", blurb: "Beri nama pada apa yang kamu rasakan.", world: "compass", Component: EmotionalJournal },
   "game-tukar-cepat": { title: "Game: Tukar Cepat", blurb: "Pilih respons sehat saat dorongan muncul, melawan waktu.", world: "brain", Component: TukarCepat },
-  "game-bintang-jatuh": { title: "Game: Bintang Jatuh", blurb: "Tangkap bintang, abaikan gelembung notifikasi.", world: "focus", Component: BintangJatuh },
+  "game-bintang-jatuh": { title: "Game: Bintang Jatuh", blurb: "Tangkap bintang, abaikan lonceng notifikasi.", world: "focus", Component: BintangJatuh },
   "game-napas-bintang": { title: "Game: Napas Bintang", blurb: "Atur napas untuk menangkap bintang.", world: "dream", Component: NapasBintang },
   "game-pasangan-kartu": { title: "Game: Pasangan Kartu", blurb: "Cocokkan kartu belajarmu sendiri.", world: "academy", Component: PasanganKartu },
   "game-sortir-nilai": { title: "Game: Sortir Nilai", blurb: "Sortir kartu nilai dengan cepat, pilih tiga terkuat.", world: "compass", Component: SortirNilai },

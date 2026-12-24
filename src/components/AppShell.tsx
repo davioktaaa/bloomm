@@ -98,7 +98,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     active ? "text-moss-800" : "text-ink-soft"
                   }`}
                 >
-                  <span className={`grid h-7 w-12 place-items-center rounded-full ${active ? "bg-moss-100" : ""}`}>
+                  <span className={`grid h-7 w-12 place-items-center rounded-full transition ${active ? "pop bg-moss-100" : ""}`}>
                     <Icon name={n.icon} size={22} />
                   </span>
                   {/* Layar sempit: hanya label aktif yang terlihat; lainnya tetap dibaca pembaca layar. */}

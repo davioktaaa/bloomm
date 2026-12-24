@@ -7,7 +7,8 @@ const PATTERNS: RegExp[] = [
   /\bbunuh\s*diri\b/i, /\b(me)?ngakhiri\s+hidup/i, /\bakhiri\s+hidup/i,
   /\b(ingin|pengen|pengin|pingin|mau)\s+mati\b(?!\s+(lampu|listrik|gaya|rasa|suri|total))/i,
   /\bmenyakiti\s+diri/i, /\bmelukai\s+diri/i, /\bnyakitin\s+diri/i,
-  /\b(tidak|nggak|gak|ga|enggak)\s+(ingin|mau|pengen)\s+hidup\b/i,
+  /\b(tidak|nggak|gak|ga|enggak|g)\s*(ingin|mau|pengen|pengin|pingin)\s+(hidup|idup)\b/i,
+  /\bmending\s+(aku\s+|gue\s+|gw\s+)?mati\b(?!\s+(lampu|listrik))/i,
   /\bself[\s-]?harm\b/i, /\bsuicid/i, /\bkill\s+myself\b/i,
   /\bend\s+my\s+life\b/i, /\bwant\s+to\s+die\b/i, /\bbetter\s+off\s+dead\b/i,
 ];

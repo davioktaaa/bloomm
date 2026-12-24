@@ -5,7 +5,7 @@ import { Icon, type IconName } from "./Icon";
 type Variant = "primary" | "secondary" | "quiet";
 
 const base =
-  "inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 py-3 text-base font-bold transition motion-safe:duration-150 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 py-3 text-base font-bold transition motion-safe:duration-150 motion-safe:active:scale-95 disabled:cursor-not-allowed disabled:opacity-50";
 const variants: Record<Variant, string> = {
   primary: "bg-moss-700 text-white shadow-soft hover:bg-moss-800 motion-safe:hover:-translate-y-0.5 active:translate-y-0",
   secondary: "border-2 border-moss-700/25 bg-paper text-moss-800 hover:border-moss-700/60 hover:bg-moss-50",

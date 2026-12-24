@@ -51,6 +51,7 @@ export default function PrivacyPage() {
         <ul className="list-disc space-y-2 pl-5">
           <li><strong>Di perangkatmu:</strong> pilihan pengenalan, pengaturan, misi dan progres, catatan dari alat, kartu belajar, riwayat permainan Arcade, serta koleksi fakta dan poin Jelajah. Data ini tersimpan di penyimpanan browser pada perangkat ini.</li>
           <li><strong>Tanpa akun:</strong> tidak ada data yang dikirim ke server kami.</li>
+          <li><strong>Materi AI (opsional):</strong> topik yang kamu ketik dikirim lewat server BLOOM ke Google Gemini. API key milikmu disimpan sebagai cookie HttpOnly selama 30 hari dan bisa dihapus di Pengaturan AI. Materi hasilnya tersimpan di perangkat ini.</li>
           <li><strong>Dengan akun (opsional):</strong> alamat email dipakai Supabase untuk tautan masuk. Profil, pengaturan, progres misi, dan riwayat penyelesaian dikirim ke Supabase hanya setelah kamu masuk dan menyalakan sinkron di Profil. Jurnal punya sakelar terpisah dan mati secara bawaan. Setiap pengguna hanya dapat mengakses baris miliknya sendiri melalui Row Level Security.</li>
           <li><strong>Kendalimu:</strong> ekspor, pulihkan, hapus satu catatan, atau hapus semuanya kapan saja dari Profil dan Perjalanan.</li>
         </ul>

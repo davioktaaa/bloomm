@@ -52,7 +52,9 @@ export async function pushCloud(userId: string, state: BloomState, expectedUpdat
   const { entries, cards, ...progress } = state;
   void cards;
   const updatedAt = new Date().toISOString();
-  const payload = { progress, journal: state.settings.cloudJournal ? entries : null, updated_at: updatedAt };
+  // Jurnal hanya disertakan bila sakelarnya menyala. Bila mati, kolomnya tidak disentuh
+  // supaya perangkat lain tidak kehilangan salinannya; penghapusan lewat clearCloudJournal.
+  const payload = { progress, updated_at: updatedAt, ...(state.settings.cloudJournal ? { journal: entries } : {}) };
   try {
     if (expectedUpdatedAt === null) {
       const { error } = await sb.from(TABLE).insert({ user_id: userId, ...payload });
@@ -62,6 +64,17 @@ export async function pushCloud(userId: string, state: BloomState, expectedUpdat
     return !error && data?.updated_at ? data.updated_at : null;
   } catch {
     return null;
+  }
+}
+
+export async function clearCloudJournal(userId: string): Promise<boolean> {
+  const sb = getSupabase();
+  if (!sb) return false;
+  try {
+    const { error } = await sb.from(TABLE).update({ journal: null }).eq("user_id", userId);
+    return !error;
+  } catch {
+    return false;
   }
 }
 

@@ -8,6 +8,7 @@ import { WorldScene } from "./WorldArt";
 import { QuestRow } from "./QuestRow";
 import { Icon } from "./Icon";
 import { Callout } from "./ui";
+import { WorldLessons } from "./LessonList";
 
 export function WorldView({ world }: { world: WorldId }) {
   const { state } = useBloom();
@@ -48,6 +49,19 @@ export function WorldView({ world }: { world: WorldId }) {
           </Callout>
         </div>
       )}
+
+      <section className="mt-10" aria-labelledby="pelajaran">
+        <h2 id="pelajaran" className="text-2xl">
+          Pelajaran
+        </h2>
+        <p className="mb-4 mt-1 text-ink-soft">Kartu singkat dan kuis, sekitar 3 menit.</p>
+        <WorldLessons world={world} />
+        {world === "academy" && (
+          <Link href="/belajar" className="mt-4 inline-flex min-h-12 items-center rounded-full bg-sky-700 px-6 font-bold text-white">
+            Pilih topik sendiri, AI yang buat materinya
+          </Link>
+        )}
+      </section>
 
       <section className="mt-10" aria-labelledby="misi">
         <h2 id="misi" className="text-2xl">

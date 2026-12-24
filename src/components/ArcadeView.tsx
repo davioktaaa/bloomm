@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useBloom } from "@/lib/store";
+import { burstAt } from "@/lib/fx";
 import { ARCADE_KEY, addArcadeRun, arcadeXpForRun, parseArcadeProgress, type GameId, type RecordRun } from "@/lib/arcade";
 import { useStored } from "@/lib/useStored";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -21,30 +22,29 @@ const LEGACY_PERMAINANS = [
 ];
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const rand = (n: number) => Math.floor(Math.random() * n);
-const QUESTIONS = {
-  Mudah: [
-    { q: "2 · 4 · 6 · 8 · ?", options: [9, 10, 12, 14], answer: 10, why: "Setiap langkah bertambah 2." },
-    { q: "5 · 10 · 15 · 20 · ?", options: [22, 24, 25, 30], answer: 25, why: "Deret bertambah 5." },
-    { q: "1 · 3 · 5 · 7 · ?", options: [8, 9, 10, 11], answer: 9, why: "Deret bilangan ganjil bertambah 2." },
-    { q: "10 · 9 · 8 · 7 · ?", options: [4, 5, 6, 8], answer: 6, why: "Setiap langkah berkurang 1." },
-    { q: "3 · 6 · 9 · 12 · ?", options: [14, 15, 16, 18], answer: 15, why: "Setiap langkah bertambah 3." },
-  ],
-  Menengah: [
-    { q: "2 · 4 · 8 · 16 · ?", options: [24, 30, 32, 36], answer: 32, why: "Setiap angka dikali 2." },
-    { q: "3 · 6 · 11 · 18 · ?", options: [25, 27, 29, 31], answer: 27, why: "Selisihnya +3, +5, +7, lalu +9." },
-    { q: "1 · 1 · 2 · 3 · 5 · ?", options: [7, 8, 9, 10], answer: 8, why: "Setiap angka adalah jumlah dua angka sebelumnya." },
-    { q: "81 · 27 · 9 · 3 · ?", options: [0, 1, 2, 6], answer: 1, why: "Setiap angka dibagi 3." },
-    { q: "5 · 10 · 20 · 35 · ?", options: [45, 50, 55, 60], answer: 55, why: "Selisih +5, +10, +15, lalu +20." },
-  ],
-  Sulit: [
-    { q: "2 · 5 · 11 · 23 · 47 · ?", options: [93, 94, 95, 96], answer: 95, why: "Setiap angka dikali 2 lalu ditambah 1." },
-    { q: "1 · 2 · 6 · 24 · 120 · ?", options: [480, 600, 720, 840], answer: 720, why: "Faktorial: ×2, ×3, ×4, ×5, lalu ×6." },
-    { q: "4 · 7 · 13 · 25 · 49 · ?", options: [89, 95, 97, 99], answer: 97, why: "Selisihnya 3, 6, 12, 24, lalu 48." },
-    { q: "100 · 96 · 88 · 76 · 60 · ?", options: [36, 38, 40, 42], answer: 40, why: "Kurangi 4, 8, 12, 16, lalu 20." },
-    { q: "2 · 3 · 5 · 9 · 17 · ?", options: [25, 31, 33, 35], answer: 33, why: "Selisihnya 1, 2, 4, 8, lalu 16." },
-  ],
-} as const;
-type Difficulty = keyof typeof QUESTIONS;
+type Difficulty = "Mudah" | "Menengah" | "Sulit";
+type Puzzle = { q: string; options: number[]; answer: number; why: string };
+
+/** Soal pola baru tiap main, jadi jawabannya tidak bisa dihafal. */
+function makePuzzle(level: Difficulty): Puzzle {
+  const start = 2 + rand(8);
+  const step = 2 + rand(level === "Mudah" ? 4 : 6);
+  const n = [0, 1, 2, 3, 4];
+  const [seq, why] =
+    level === "Mudah"
+      ? [n.map((i) => start + i * step), `Setiap langkah bertambah ${step}.`]
+      : level === "Menengah"
+        ? rand(2)
+          ? [n.map((i) => start * 2 ** i), "Setiap angka dikali 2."]
+          : [n.map((i) => start + (step * i * (i + 1)) / 2), `Selisihnya naik ${step} tiap langkah.`]
+        : rand(2)
+          ? [n.reduce<number[]>((a, i) => [...a, i ? a[i - 1] * 2 + step : start], []), `Dikali 2 lalu ditambah ${step}.`]
+          : [n.reduce<number[]>((a, i) => [...a, i > 1 ? a[i - 1] + a[i - 2] : start + i * step], []), "Jumlah dua angka sebelumnya."];
+  const answer = seq[4];
+  const options = new Set([answer]);
+  while (options.size < 4) options.add(Math.max(0, answer + (rand(2) ? 1 : -1) * (1 + rand(step + 3))));
+  return { q: `${seq.slice(0, 4).join(" · ")} · ?`, options: [...options].sort((x, y) => x - y), answer, why };
+}
 
 export function ArcadeView() {
   const { state: bloomState } = useBloom();
@@ -62,6 +62,7 @@ export function ArcadeView() {
   const [combo, setCombo] = useState(0);
   const [difficulty, setDifficulty] = useState<Difficulty>("Mudah");
   const [question, setQuestion] = useState(0);
+  const [puzzles, setPuzzles] = useState<Puzzle[]>([]);
   const [answer, setAnswer] = useState<number | null>(null);
   const [feedback, setFeedback] = useState("");
   const [reaction, setReaction] = useState<"wait" | "go" | "false">("wait");
@@ -107,6 +108,7 @@ export function ArcadeView() {
     clearTimers(); saved.current = false; setGame(id); setPhase("countdown"); setCountdown(3);
     setScore(0); setRemaining(60); setHits(0); setAttempts(0); setCombo(0); setQuestion(0); setAnswer(null); setFeedback("");
     setReaction("wait"); setReactionTimes([]); setFalseStarts(0); spawnFocusBoard();
+    setPuzzles(Array.from({ length: 5 }, () => makePuzzle(difficulty)));
   };
   useEffect(() => {
     if (phase !== "countdown") return;
@@ -177,7 +179,7 @@ export function ArcadeView() {
   };
   const answerQuestion = (value: number) => {
     if (answer !== null) return;
-    const q = QUESTIONS[difficulty][question]; const correct = value === q.answer;
+    const q = puzzles[question]; const correct = value === q.answer;
     setAnswer(value); setScore((n) => n + (correct ? 20 : 0)); setFeedback(`${correct ? "Tepat. " : "Belum tepat. "}${q.why}`); tone(correct ? 880 : 180);
   };
   const nextQuestion = () => {
@@ -190,7 +192,7 @@ export function ArcadeView() {
   const avgReaction = reactionTimes.length ? Math.round(reactionTimes.reduce((a, b) => a + b, 0) / reactionTimes.length) : null;
   const reactionVariation = reactionTimes.length && avgReaction !== null ? Math.round(Math.sqrt(reactionTimes.reduce((sum, value) => sum + (value - avgReaction) ** 2, 0) / reactionTimes.length)) : null;
   const level = Math.floor(progress.xp / 250) + 1;
-  const currentQuestion = game === "logic" ? QUESTIONS[difficulty][question] : null;
+  const currentQuestion = game === "logic" ? puzzles[question] : null;
   const todayRuns = [...progress.runs, ...progress.archive].filter((r) => r.date === today());
   const dailyCount = new Set(todayRuns.map((r) => r.game)).size;
   const recent = [...progress.runs, ...progress.archive].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)).slice(0, 5);
@@ -204,7 +206,7 @@ export function ArcadeView() {
       {phase === "intro" && <div className="py-10 text-center"><div className="text-6xl">{PERMAINANS.find((g) => g.id === game)?.icon}</div><p className="mx-auto my-5 max-w-md text-ink-soft">{PERMAINANS.find((g) => g.id === game)?.desc}</p>{game === "logic" && <div className="mb-5 flex justify-center gap-2">{(["Mudah", "Menengah", "Sulit"] as const).map((d) => <button type="button" key={d} onClick={() => setDifficulty(d)} aria-pressed={difficulty === d} className={`rounded-full border px-4 py-2 text-sm font-bold ${difficulty === d ? "border-moss-700 bg-moss-100 text-moss-800" : "border-line"}`}>{d}</button>)}</div>}<button type="button" onClick={() => start(game)} className="rounded-full bg-moss-700 px-8 py-3 font-bold text-white">Mulai permainan</button></div>}
       {phase === "countdown" && <div className="grid min-h-72 place-items-center" aria-live="polite"><div className="text-center"><p className="text-sm font-bold uppercase tracking-widest text-ink-soft">Bersiap</p><p className="font-display text-8xl text-moss-700">{countdown || "Mulai!"}</p></div></div>}
       {phase === "play" && <div className="mt-7">
-        {game === "focus" && <><div className="mb-4 flex flex-wrap justify-between gap-2 text-sm font-bold"><span>Skor {score}</span><span>Rangkaian {combo}</span><span>{remaining} detik</span></div><p className="mb-4 text-center text-ink-soft">Ketuk bunga sasaran. Hindari simbol pengganggu; daun tidak menambah skor.</p><div className="grid grid-cols-3 gap-3 sm:grid-cols-4">{Array.from({ length: 12 }, (_, i) => <button type="button" key={i} aria-label={i === target ? "Target bunga" : distractors.includes(i) ? "Distraktor" : "Daun"} onClick={() => tapFocus(i)} className={`grid aspect-square min-h-16 place-items-center rounded-2xl border text-3xl transition active:scale-95 ${i === target ? "border-sun-300 bg-sun-100" : distractors.includes(i) ? "border-blush-200 bg-blush-50" : "border-line bg-cream hover:bg-moss-50"}`}>{i === target ? "✿" : distractors.includes(i) ? "✦" : "❧"}</button>)}</div><div className="mt-4 h-2 rounded-full bg-moss-100"><div className="h-2 rounded-full bg-moss-600 transition-[width]" style={{ width: `${(remaining / 60) * 100}%` }} /></div><p className="mt-2 text-center text-xs text-ink-soft">Akurasi {attempts ? Math.round((hits / attempts) * 100) : 100}% · Target tepat {hits}</p></>}
+        {game === "focus" && <><div className="mb-4 flex flex-wrap justify-between gap-2 text-sm font-bold"><span>Skor {score}</span><span>Rangkaian {combo}</span><span>{remaining} detik</span></div><p className="mb-4 text-center text-ink-soft">Ketuk bunga sasaran. Hindari simbol pengganggu; daun tidak menambah skor.</p><div className="grid grid-cols-3 gap-3 sm:grid-cols-4">{Array.from({ length: 12 }, (_, i) => <button type="button" key={i} aria-label={i === target ? "Target bunga" : distractors.includes(i) ? "Distraktor" : "Daun"} onClick={(e) => { if (i === target) burstAt(e.currentTarget, "#e4a64b"); tapFocus(i); }} className={`grid aspect-square min-h-16 place-items-center rounded-2xl border text-3xl transition active:scale-95 ${i === target ? "border-sun-300 bg-sun-100" : distractors.includes(i) ? "border-blush-200 bg-blush-50" : "border-line bg-cream hover:bg-moss-50"}`}>{i === target ? "✿" : distractors.includes(i) ? "✦" : "❧"}</button>)}</div><div className="mt-4 h-2 rounded-full bg-moss-100"><div className="h-2 rounded-full bg-moss-600 transition-[width]" style={{ width: `${(remaining / 60) * 100}%` }} /></div><p className="mt-2 text-center text-xs text-ink-soft">Akurasi {attempts ? Math.round((hits / attempts) * 100) : 100}% · Target tepat {hits}</p></>}
         {game === "reaction" && <><div className="mb-4 flex justify-between text-sm font-bold"><span>Ronde {reactionTimes.length + 1}/5</span><span>Terlalu cepat {falseStarts}</span></div><button type="button" onClick={tapReaction} className={`grid min-h-72 w-full place-items-center rounded-3xl p-6 text-center text-2xl font-extrabold text-white transition active:scale-[.99] ${reaction === "go" ? "bg-moss-700" : reaction === "false" ? "bg-blush-600" : "bg-ink"}`} aria-live="assertive">{reaction === "go" ? "KETUK SEKARANG!" : reaction === "false" ? "TERLALU CEPAT — TUNGGU" : "TUNGGU SINYAL…"}</button>{feedback && <p className="mt-3 text-center text-sm text-ink-soft" aria-live="polite">{feedback}</p>}<p className="mt-3 text-center text-xs text-ink-soft">Rata-rata sementara: {avgReaction ?? "—"} ms</p></>}
         {game === "logic" && currentQuestion && <div className="mx-auto max-w-xl"><div className="mb-4 flex justify-between text-sm font-bold"><span>Soal {question + 1}/5</span><span>{difficulty}</span></div><div className="my-6 rounded-2xl bg-cream p-7 text-center"><p className="font-display text-3xl font-bold tracking-wide sm:text-4xl">{currentQuestion.q}</p><p className="mt-2 text-sm text-ink-soft">Pilih angka berikutnya</p></div><div className="grid grid-cols-2 gap-3">{currentQuestion.options.map((v) => <button type="button" key={v} disabled={answer !== null} onClick={() => answerQuestion(v)} className={`min-h-14 rounded-2xl border-2 font-bold disabled:cursor-default ${answer === v ? "border-moss-700 bg-moss-100" : "border-line bg-paper hover:border-moss-500"}`}>{v}</button>)}</div>{feedback && <div className="mt-4 rounded-2xl bg-moss-50 p-4" aria-live="polite"><p>{feedback}</p><button type="button" onClick={nextQuestion} className="mt-3 font-bold text-moss-800">{question === 4 ? "Lihat hasil" : "Soal berikutnya →"}</button></div>}</div>}
         {game !== "logic" && <button type="button" onClick={pause} className="mt-5 rounded-full border border-line px-5 py-2 font-bold">Jeda</button>}

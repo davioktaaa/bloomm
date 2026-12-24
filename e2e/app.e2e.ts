@@ -1,9 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { QUESTS } from "../src/lib/quests";
+import { LESSONS, optionOrder } from "../src/lib/lessons";
 import { TOOL_SLUGS } from "../src/lib/schema";
 
-const PAGES = ["/", "/privacy", "/login", "/onboarding", "/home", "/worlds", "/worlds/brain-forest", "/quests", "/quests/b-habit", "/arcade", "/wonder", "/journey", "/profile", "/tools/focus-timer"];
+const PAGES = ["/", "/privacy", "/login", "/onboarding", "/home", "/worlds", "/worlds/brain-forest", "/quests", "/quests/b-habit", "/arcade", "/wonder", "/belajar", "/belajar/brain-loop", "/ai", "/journey", "/profile", "/tools/focus-timer"];
 
 const seed = {
   v: 1, updatedAt: "2026-12-01T00:00:00.000Z",
@@ -204,4 +205,104 @@ test("lebar tablet dan sekitarnya tidak bisa digeser ke samping", async ({ page 
     await expect(page.getByRole("navigation", { name: "Navigasi utama" })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `lebar ${width}`).toBeLessThanOrEqual(1);
   }
+});
+
+test("semua pelajaran bisa dimainkan sampai selesai, salah jawab diulang", async ({ page }) => {
+  test.setTimeout(240_000);
+  await guest(page);
+  for (const [n, lesson] of LESSONS.entries()) {
+    await page.goto(`/belajar/${lesson.id}`);
+    for (let i = 0; i < lesson.cards.length; i++) {
+      await page.getByRole("button", { name: i === lesson.cards.length - 1 ? "Mulai kuis" : "Lanjut" }).click();
+    }
+    // pelajaran pertama: jawab salah sekali
+    const queue = [...lesson.quiz];
+    let wrong = n === 0;
+    while (queue.length) {
+      const q = queue.shift()!;
+      await expect(page.getByRole("heading", { name: q.q })).toBeVisible();
+      const option = wrong ? 1 : 0;
+      expect(optionOrder(q.q)).toContain(option);
+      await page.getByRole("button", { name: q.options[option], exact: true }).click();
+      if (wrong) queue.push(q);
+      wrong = false;
+      await page.getByRole("button", { name: "Lanjut", exact: true }).click();
+    }
+    await expect(page.getByRole("heading", { name: "Pelajaran selesai!" })).toBeVisible();
+  }
+  const saved = await stored(page, "bloom:lessons:v1");
+  expect(Object.keys(saved)).toHaveLength(LESSONS.length);
+  expect(saved[LESSONS[0].id].score).toBe(2);
+  await page.goto("/belajar");
+  await expect(page.getByText("Selesai, skor 3/3")).toHaveCount(LESSONS.length - 1);
+});
+
+test("impor backup: progres pelajaran pulih, sinkron cloud tidak ikut menyala", async ({ page }) => {
+  await guest(page);
+  await page.goto("/profile");
+  const backup = { format: "bloom-backup", version: 3, state: { ...seed, settings: { ...seed.settings, cloudSync: true, cloudJournal: true } }, arcade: null, arcadeV1: null, wonder: null, lessons: { "brain-loop": { at: "2026-12-20T00:00:00.000Z", score: 3 } } };
+  await page.locator('input[type="file"]').setInputFiles({ name: "b.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(backup)) });
+  await expect(page.getByText("Data berhasil dipulihkan.", { exact: false })).toBeVisible();
+  expect((await stored(page, "bloom:v1")).settings).toMatchObject({ cloudSync: false, cloudJournal: false });
+  expect((await stored(page, "bloom:lessons:v1"))["brain-loop"].score).toBe(3);
+});
+
+test("mini game bisa dimainkan", async ({ page }) => {
+  await guest(page);
+  await page.goto("/tools/game-tukar-cepat");
+  await page.getByRole("button", { name: "Main" }).click();
+  await expect(page.getByText("Ronde 1 / 8")).toBeVisible();
+
+  await page.goto("/tools/game-bintang-jatuh");
+  await page.getByRole("button", { name: "Main" }).click();
+  await page.getByRole("button", { name: /Bintang emas|Komet|Lonceng/ }).first().dispatchEvent("pointerdown");
+  await expect(page.getByText("Simpan skor")).toBeVisible({ timeout: 45_000 });
+
+  await page.goto("/tools/game-pasangan-kartu");
+  await page.getByRole("button", { name: "Main" }).click();
+  await expect(page.getByRole("button", { name: "Kartu tertutup" })).toHaveCount(12);
+  await page.getByRole("button", { name: "Kartu tertutup" }).first().click();
+  await expect(page.getByRole("button", { name: "Kartu tertutup" })).toHaveCount(11);
+
+  await page.goto("/tools/game-sortir-nilai");
+  await page.getByRole("button", { name: "Main" }).click();
+  for (let i = 0; i < 14; i++) await page.getByRole("button", { name: i < 3 ? "Penting buatku" : "Lewati" }).click();
+  await expect(page.getByRole("button", { name: "Simpan nilai-nilaiku" })).toBeEnabled();
+
+  await page.goto("/arcade");
+  await page.getByText("Teka-teki Logika").first().waitFor();
+});
+
+test("AI: tanpa kunci tidak Connected, kunci tak bocor, materi AI bisa dimainkan", async ({ page }) => {
+  await guest(page);
+  await page.goto("/ai");
+  await expect(page.getByText("Disconnected")).toBeVisible();
+  await expect(page.getByText("Belum ada API key.")).toBeVisible();
+
+  const post = (data: object, origin = "http://localhost:3100") => page.request.post("/api/ai", { data, headers: { origin } });
+  expect((await post({ action: "test" }, "https://jahat.example")).status()).toBe(403);
+  expect((await post({ action: "save", key: "pendek" })).status()).toBe(400);
+  expect((await (await post({ action: "test" })).json()).status).toBe("not_configured");
+
+  // kunci tidak valid dikirim ke Google sungguhan (atau gagal jaringan); tidak boleh Connected
+  await page.getByLabel("API key milikmu").fill("AIzaSyKUNCI-PALSU-UNTUK-UJI-000000000");
+  await page.getByRole("button", { name: "Simpan dan uji" }).click();
+  await expect(page.getByText("Koneksi gagal")).toBeVisible({ timeout: 30_000 });
+  errors = errors.filter((e) => !e.includes("502")); // memang diharapkan
+  await expect(page.getByText("Disconnected")).toBeVisible();
+  const config = await (await page.request.get("/api/ai")).text();
+  expect(config).not.toContain("KUNCI-PALSU");
+  expect(await page.evaluate(() => document.cookie)).not.toContain("KUNCI-PALSU");
+  await page.getByRole("button", { name: "Hapus kunci" }).click();
+  await expect(page.getByText("Belum ada API key.")).toBeVisible();
+
+  // respons AI ditiru hanya untuk menguji tampilan, bukan koneksi
+  const quiz = [1, 2, 3].map((n) => ({ q: `Soal ${n}?`, correct: "Benar", wrong: ["Salah satu", "Salah dua"], why: "Karena." }));
+  await page.route("**/api/ai", (route) => route.fulfill({ json: { ok: true, lesson: { title: "Materi Uji", emoji: "🧪", hook: "Hook", cards: [1, 2, 3, 4].map((n) => ({ title: `Kartu ${n}`, body: "Isi" })), quiz } } }));
+  await page.goto("/belajar");
+  await page.getByLabel("Topik").fill("Lubang hitam");
+  await page.getByRole("button", { name: "Buat materi" }).click();
+  await expect(page.getByRole("heading", { name: "Kartu 1" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Dibuat AI, bisa salah")).toBeVisible();
 });

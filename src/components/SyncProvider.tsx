@@ -1,15 +1,28 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { getState, replaceState, useBloom } from "@/lib/store";
+import { SYNC_OWNER_KEY, getState, replaceState, setSetting, useBloom } from "@/lib/store";
 import { getSupabase, pullCloud, pushCloud } from "@/lib/supabase";
 import { mergeCloud } from "@/lib/merge";
+
+function isOtherOwner(userId: string): boolean {
+  try {
+    const owner = localStorage.getItem(SYNC_OWNER_KEY);
+    return !!owner && owner !== userId;
+  } catch {
+    return false;
+  }
+}
+function rememberOwner(userId: string) {
+  try { localStorage.setItem(SYNC_OWNER_KEY, userId); } catch { /* penyimpanan diblokir */ }
+}
 
 /** Sync hanya berjalan setelah login dan persetujuan eksplisit pengguna. */
 export function SyncProvider() {
   const { state, ready } = useBloom();
   const [userId, setUserId] = useState<string | null>(null);
-  const [pulled, setPulled] = useState(false);
+  /** Kunci "akun:jurnal" dari pull terakhir. */
+  const [pulledKey, setPulledKey] = useState<string | null>(null);
   const [cloudVersion, setCloudVersion] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
   const [syncError, setSyncError] = useState<string | null>(null);
@@ -21,14 +34,31 @@ export function SyncProvider() {
     sb.auth.getSession().then(({ data, error }) => { if (!error) setUserId(data.session?.user.id ?? null); });
     const { data } = sb.auth.onAuthStateChange((_event, session) => {
       setUserId(session?.user.id ?? null);
-      setPulled(false);
+      setPulledKey(null);
       setCloudVersion(null);
       lastPushed.current = "";
     });
     return () => data.subscription.unsubscribe();
   }, []);
 
-  const enabled = ready && !!userId && state.settings.cloudSync;
+  // Akun berganti di perangkat yang sama: matikan sinkron agar data akun lama tidak terunggah.
+  const cloudSync = state.settings.cloudSync;
+  const foreign = ready && !!userId && isOtherOwner(userId);
+  useEffect(() => {
+    if (!foreign) return;
+    setSetting("cloudSync", false);
+    setSetting("cloudJournal", false);
+    rememberOwner(userId!);
+    window.dispatchEvent(new CustomEvent("bloom-sync-status", { detail: { status: "error", message: "Akun berbeda dari sebelumnya, jadi sinkron dimatikan. Data di perangkat ini akan ikut tersalin bila kamu menyalakannya." } }));
+  }, [foreign, userId]);
+
+  const enabled = ready && !!userId && cloudSync && !foreign;
+  // Menyalakan jurnal mewajibkan pull + merge ulang, supaya jurnal cloud tidak tertimpa daftar lokal.
+  const syncKey = `${userId}:${state.settings.cloudJournal}`;
+  const pulled = pulledKey === syncKey;
+  useEffect(() => {
+    if (enabled) rememberOwner(userId!);
+  }, [enabled, userId]);
   useEffect(() => {
     if (!enabled || pulled || !userId) return;
     let cancelled = false;
@@ -47,17 +77,17 @@ export function SyncProvider() {
       window.dispatchEvent(new CustomEvent("bloom-sync-status", { detail: { status: "ok", message: "Data cloud berhasil dibaca." } }));
       if (result.status === "empty") {
         setCloudVersion(null);
-        setPulled(true); // local snapshot may now be inserted as first row
+        setPulledKey(syncKey); // local snapshot may now be inserted as first row
         return;
       }
       setCloudVersion(result.row.updatedAt);
       const merged = mergeCloud(getState(), result.row);
       replaceState(merged);
       lastPushed.current = ""; // merged snapshot needs CAS write to cloud
-      setPulled(true);
+      setPulledKey(syncKey);
     }, retry ? Math.min(30_000, 1800 * 2 ** Math.min(retry - 1, 5)) : 0);
     return () => { cancelled = true; clearTimeout(timer); if (retryTimer) clearTimeout(retryTimer); };
-  }, [enabled, pulled, userId, retry]);
+  }, [enabled, pulled, syncKey, userId, retry]);
 
   useEffect(() => {
     if (!enabled || !pulled || !userId || state.updatedAt === lastPushed.current) return;
@@ -76,7 +106,7 @@ export function SyncProvider() {
         const message = "Sinkronisasi belum berhasil. Data lokal tetap aman; membaca ulang perubahan cloud.";
         setSyncError(message);
         window.dispatchEvent(new CustomEvent("bloom-sync-status", { detail: { status: "error", message } }));
-        setPulled(false);
+        setPulledKey(null);
         setRetry((n) => n + 1);
       }
     }, 1200);

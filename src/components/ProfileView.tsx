@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { exportJson, importJson, setFocusArea, setSetting, useBloom, wipeLocal } from "@/lib/store";
 import { FOCUS_AREAS, type FocusArea } from "@/lib/schema";
-import { deleteCloud, getSupabase } from "@/lib/supabase";
+import { clearCloudJournal, deleteCloud, getSupabase } from "@/lib/supabase";
 import { Button, ButtonLink, Callout, Chip, ChipGroup, PageTitle, Switch } from "./ui";
 
 const AREA_LABEL: Record<FocusArea, string> = {
@@ -118,6 +118,12 @@ export function ProfileView() {
           </div>
         </section>
 
+        <section aria-labelledby="ai">
+          <h2 id="ai" className="text-2xl">AI</h2>
+          <p className="mt-2 text-ink-soft">Hubungkan Google Gemini untuk membuat materi sendiri.</p>
+          <ButtonLink href="/ai" variant="secondary" className="mt-3">Pengaturan AI</ButtonLink>
+        </section>
+
         <section aria-labelledby="akun">
           <h2 id="akun" className="text-2xl">
             Akun dan sinkron
@@ -136,7 +142,13 @@ export function ProfileView() {
               <p className="text-ink-soft">Masuk sebagai {cloud.email}.</p>
               <div className="divide-y divide-line">
                 <Switch label="Simpan progres di cloud" hint="Misi selesai, pengaturan, dan pilihanmu. Catatan jurnal tidak ikut." checked={state.settings.cloudSync} onChange={(v) => setSetting("cloudSync", v)} />
-                <Switch label="Sertakan catatan jurnal" hint="Isi catatanmu ikut tersimpan di server cloud (tidak dienkripsi ujung-ke-ujung). Nyalakan hanya bila kamu nyaman." checked={state.settings.cloudJournal} onChange={(v) => setSetting("cloudJournal", v)} />
+                <Switch label="Sertakan catatan jurnal" hint="Isi catatanmu ikut tersimpan di server cloud (tidak dienkripsi ujung-ke-ujung). Nyalakan hanya bila kamu nyaman." checked={state.settings.cloudJournal} onChange={async (v) => {
+                  if (!v && !(await clearCloudJournal(cloud.userId!))) {
+                    setMsg({ tone: "care", text: "Jurnal di cloud belum berhasil dihapus, jadi sakelar tetap menyala. Coba lagi saat koneksi pulih." });
+                    return;
+                  }
+                  setSetting("cloudJournal", v);
+                }} />
               </div>
               <div className="mt-3 flex flex-wrap gap-3">
                 {!confirmCloudWipe ? (

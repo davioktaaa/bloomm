@@ -30,7 +30,10 @@ function byEvent<T extends { id: string; at: string }>(...groups: T[][]): T[] {
  */
 export function mergeCloud(local: BloomState, cloud: CloudRow): BloomState {
   const cloudIsNewer = cloud.progress.updatedAt > local.updatedAt;
-  const preferred = cloudIsNewer ? cloud.progress : local;
+  // Persetujuan sinkron berlaku per perangkat: tidak boleh ikut menyala dari cloud.
+  const { cloudSync, cloudJournal } = local.settings;
+  const base = cloudIsNewer ? cloud.progress : local;
+  const preferred = { ...base, settings: { ...base.settings, cloudSync, cloudJournal } };
   // Ikuti setelan yang akan berlaku setelah merge: bila jurnal akan dikirim lagi ke cloud,
   // isi cloud harus digabung dulu supaya tidak tertimpa oleh daftar lokal saja.
   const entries = preferred.settings.cloudJournal && cloud.journal ? byId(local.entries, cloud.journal).sort((a, b) => a.at.localeCompare(b.at)) : local.entries;

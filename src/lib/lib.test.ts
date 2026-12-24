@@ -1,3 +1,7 @@
+import { generatedSchema, statusFromHttp } from "./ai-shared";
+import { parseAiLessons } from "./lessons";
+import { detectRisk as risk } from "./safety";
+import { LESSONS, optionOrder, parseProgress } from "./lessons";
 import { describe, expect, it } from "vitest";
 import { detectRisk, checkTextSafety } from "./safety";
 import { levelInfo, pickMainQuest, rankQuests, xpOf, growthOf, QUESTS, questById, isChecklistComplete } from "./quests";
@@ -270,11 +274,60 @@ describe("regresi audit", () => {
     expect(next.xp).toBe(15);
   });
 
-  it("jurnal cloud tidak tertimpa saat perangkat baru belum menyalakan sinkron jurnal", () => {
+  it("jurnal cloud digabung setelah jurnal dinyalakan di perangkat ini", () => {
     const local = base();
     local.updatedAt = "2026-12-01T00:00:00.000Z";
+    local.settings = { ...local.settings, cloudSync: true, cloudJournal: true };
     const progress = { ...base(), updatedAt: "2026-12-18T00:00:00.000Z", settings: { ...base().settings, cloudSync: true, cloudJournal: true } };
     const merged = mergeCloud(local, { progress, journal: [{ id: "j1", type: "small-wins", at: now.toISOString(), data: {} }], updatedAt: progress.updatedAt });
     expect(merged.entries.map((e) => e.id)).toEqual(["j1"]);
+  });
+});
+
+describe("pelajaran", () => {
+  it("20 pelajaran unik, lengkap, pilihan soal tidak kembar", () => {
+    expect(LESSONS).toHaveLength(20);
+    expect(new Set(LESSONS.map((l) => l.id)).size).toBe(20);
+    for (const l of LESSONS) {
+      expect(TOOL_SLUGS).toContain(l.tool);
+      expect(l.cards).toHaveLength(4);
+      for (const q of l.quiz) {
+        expect(new Set(q.options).size).toBe(3);
+        expect([...optionOrder(q.q)].sort()).toEqual([0, 1, 2]);
+      }
+    }
+  });
+  it("progres rusak atau asing dibuang", () => {
+    expect(parseProgress("{oops")).toEqual({});
+    expect(parseProgress({ nope: { at: "2026-01-01", score: 1 }, "brain-loop": { at: "x", score: 1 } })).toEqual({});
+  });
+});
+
+describe("audit", () => {
+  it("persetujuan sinkron tidak ikut dari cloud", () => {
+    const { entries, cards, ...progress } = { ...base(), updatedAt: "2026-12-20T00:00:00.000Z" };
+    void entries; void cards;
+    progress.settings = { ...progress.settings, cloudSync: true, cloudJournal: true };
+    const merged = mergeCloud(base(), { progress, journal: null, updatedAt: progress.updatedAt });
+    expect(merged.settings.cloudSync).toBe(false);
+    expect(merged.settings.cloudJournal).toBe(false);
+  });
+  it("variasi bahasa sehari-hari terdeteksi", () => {
+    for (const t of ["gamau hidup lagi", "ga mau idup", "mending aku mati"]) expect(risk(t), t).toBe(true);
+    for (const t of ["mending mati lampu", "aku mau hidup sehat"]) expect(risk(t), t).toBe(false);
+  });
+});
+
+describe("AI", () => {
+  it("memetakan error Google ke status", () => {
+    expect(statusFromHttp(400, "API key not valid. API_KEY_INVALID")).toBe("invalid_key");
+    expect(statusFromHttp(429, "quota PerDay")).toBe("quota_exceeded");
+    expect(statusFromHttp(429, "slow down")).toBe("rate_limited");
+    expect(statusFromHttp(404, "model not found")).toBe("model_unavailable");
+    expect(statusFromHttp(500, "")).toBe("server_error");
+  });
+  it("materi AI yang cacat ditolak", () => {
+    expect(generatedSchema.safeParse({ title: "x" }).success).toBe(false);
+    expect(parseAiLessons('[{"id":"ai-1"}]')).toEqual([]);
   });
 });

@@ -14,7 +14,7 @@ export default function WorldsPage() {
         Semua dunia bisa dikunjungi kapan saja, urutannya bebas. Isinya masih draf dan belum ditinjau ahli.
       </PageTitle>
 
-      <ol className="relative mx-auto max-w-2xl space-y-6">
+      <ol className="stagger relative mx-auto max-w-2xl space-y-6">
         <span aria-hidden="true" className="absolute bottom-10 left-[1.75rem] top-10 border-l-[3px] border-dashed border-moss-300 sm:left-[2.25rem]" />
         {WORLDS.map((w, i) => {
           const inner = (
