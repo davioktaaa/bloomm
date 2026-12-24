@@ -81,6 +81,14 @@ export function HomeView() {
 
       <LessonSpotlight />
 
+      <section className="flex flex-col items-start justify-between gap-4 rounded-[2rem] border border-dusk-300 bg-dusk-100 p-6 sm:flex-row sm:items-center">
+        <div>
+          <h2 className="text-2xl">Psikotes &amp; Tes IQ</h2>
+          <p className="mt-1 text-ink-soft">Latihan angka, kata, logika, dan gambar dengan pembahasan.</p>
+        </div>
+        <ButtonLink href="/psikotes" trailing="arrow">Mulai tes</ButtonLink>
+      </section>
+
       <section aria-labelledby="duniamu">
         <div className="mb-4 flex items-end justify-between gap-4">
           <h2 id="duniamu" className="text-2xl sm:text-3xl">

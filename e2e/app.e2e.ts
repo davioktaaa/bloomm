@@ -4,7 +4,7 @@ import { QUESTS } from "../src/lib/quests";
 import { LESSONS, optionOrder } from "../src/lib/lessons";
 import { TOOL_SLUGS } from "../src/lib/schema";
 
-const PAGES = ["/", "/privacy", "/login", "/onboarding", "/home", "/worlds", "/worlds/brain-forest", "/quests", "/quests/b-habit", "/arcade", "/wonder", "/belajar", "/belajar/brain-loop", "/ai", "/journey", "/profile", "/tools/focus-timer"];
+const PAGES = ["/", "/privacy", "/login", "/onboarding", "/home", "/worlds", "/worlds/brain-forest", "/quests", "/quests/b-habit", "/arcade", "/psikotes", "/wonder", "/belajar", "/belajar/brain-loop", "/ai", "/journey", "/profile", "/tools/focus-timer"];
 
 const seed = {
   v: 1, updatedAt: "2026-12-01T00:00:00.000Z",
